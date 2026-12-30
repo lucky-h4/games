@@ -180,7 +180,7 @@ let creak = 0;
 function settle(vy, P, dt) { // everything that can happen after moving: ground, ship, secrets, edge of the map
     S.y = Math.min(S.y + vy * dt, P.ceil || 420);
     { const [a, b] = toShip(S.x, S.z); if (S.y < 60 && onHull(a, b)) { if (S.y < deckY - 1.500) { oops('CLONK! Too low. Stay above the deck', snd.bump); return true; } if (a > 11.500 && b < 36 && b > 8 && S.y < DECK + 30) { oops('Mind the tower!', snd.bump); return true; } if (S.y < deckY + 2.300) { S.y = deckY + 2.300; touchDeck(vy, a, b); return true; } } }
-    { const q = ISLES[3]; if (!store.get('sky.secret', false) && Math.hypot(S.x - q.x, S.z - q.z) < 75 && S.y < H(q.x, q.z) + 62 && mode === 'free') { secret(); return true; } }
+    { const q = ISLES[3]; if (!store.get('sky.secret', false) && Math.hypot(S.x - q.x, S.z - q.z) < 100 && S.y < H(q.x, q.z) + 125 && mode === 'free') { secret(); return true; } }
     const gh = Math.max(portAt(S.x, S.z, 60, 70) ? FLAT : H(S.x, S.z), 0); if (S.y < gh + (S.gearT > .8 ? 2.3 : 1.1)) { S.y = gh + 1.2; touchdown(vy); }
     if (Math.hypot(S.x, S.z) > (P.big ? 6300 : P.jet ? 4300 : 3300)) { const want = Math.atan2(S.x, S.z), df = Math.atan2(Math.sin(want - S.yaw), Math.cos(want - S.yaw)); { const k = clamp(df, -1, 1) * dt * 1.6; S.yaw += k; if (fl.live) fl.turn(k); } if (!hintT) { toast('Turning back to the islands…'); hintT = 5; } }
     return false;
