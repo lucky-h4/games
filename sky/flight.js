@@ -4,9 +4,9 @@ import * as T from 'three';
 import { clamp, lerp, rnd } from '../shared/ui.js';
 const G = 7.5; // game gravity, in units/s²
 /* lim: structural G limit. pull: what full stick asks for. fbw: a flight computer keeps it inside the limit.
-   roll: rad/s. push: thrust. bank / nose: how far the plane lets itself be tipped, where it has such protection */
+   weak: how much quicker it gives up past the limit. roll: rad/s. push: thrust. bank / nose: how far the plane lets itself be tipped, where it has such protection */
 export const FLY = {
-  Propeller: { lim: 4.400, pull: 5.600, neg: -1.800, roll: 1.700, push: .72, note: 'Light and nimble. Loops if you dive for speed first. 4.4 G.' },
+  Propeller: { lim: 3.800, weak: 2, pull: 5.600, neg: -1.800, roll: 1.700, push: .72, note: 'Light and nimble. Loops if you dive for speed first, but don’t yank it. 3.8 G.' },
   Jet: { lim: 2.500, pull: 3.900, neg: -1, roll: .7, push: .85, bank: 1.170, nose: .55, note: 'An airliner. Smooth and steady, please! 2.5 G.' },
   'F-14': { lim: 7.500, pull: 9.600, neg: -3, roll: 2.700, push: 1.550, note: 'Swing wings, big loops, and nothing to stop you overdoing it. 7.5 G.' },
   'F-35': { lim: 9, pull: 9, neg: -3, roll: 3.600, push: 1.650, fbw: 1, note: 'The best at tight turns. Its computer protects the wings. 9 G.' },
@@ -28,7 +28,7 @@ export class Flight {
     const wx = (this.n - u.y) * G / v, wy = r.y * G / v; // pitch rate from lift, and the turn that gravity gives a banked plane
     q.setFromAxisAngle(Zv, -this.p * dt); this.q.multiply(q); q.setFromAxisAngle(X, clamp(wx, -1.300, 1.500) * dt); this.q.multiply(q); q.setFromAxisAngle(Yv, wy * dt); this.q.multiply(q).normalize(); this.axes();
     const push = 8 * F.push, drag = v / P.top * (1 + .16 * S.gearT + .2 * S.flapT); let a = push * (S.thr - drag) - G * f.y - 1.150 * this.n * this.n * (stall / v) ** 2; if (S.thr < .03) a -= 3; S.v = clamp(S.v + a * dt, 8, P.top * 1.450);
-    const over = Math.max(0, Math.abs(this.n) / (this.n < 0 ? Math.abs(F.neg) * 1.050 : F.lim) - 1.040), fast = this.fast = Math.max(0, S.v / (P.top * (P.vne || 1.250)) - 1); this.stress = F.fbw ? 0 : clamp(this.stress + (over > 0 || fast > 0 ? Math.min(.38, over * 1.100 + fast * 3 + .06) : -.35) * dt, 0, 1); if (this.stress >= 1) this.event = 'snap';
+    const over = Math.max(0, Math.abs(this.n) / (this.n < 0 ? Math.abs(F.neg) * 1.050 : F.lim) - 1.040), fast = this.fast = Math.max(0, S.v / (P.top * (P.vne || 1.250)) - 1); this.stress = F.fbw ? 0 : clamp(this.stress + (over > 0 || fast > 0 ? Math.min(.38 * (F.weak || 1), (over * 1.100 + fast * 3 + .06) * (F.weak || 1)) : -.35) * dt, 0, 1); if (this.stress >= 1) this.event = 'snap';
     this.loop = Math.abs(wx) > .12 && Math.abs(this.p) < 1.200 ? this.loop + wx * dt : this.loop * Math.exp(-dt * 2); this.spin = Math.abs(this.p) > .55 ? this.spin + this.p * dt : 0; if (Math.abs(this.loop) > 6.100) { this.event = 'loop'; this.loop = 0; } if (Math.abs(this.spin) > 6.150) { this.event = 'roll'; this.spin = 0; }
     this.alpha = lerp(this.alpha, clamp(.02 + .2 * this.n / aero, -.12, .26), 1 - Math.exp(-dt * 6)); this.out(S);
   }
