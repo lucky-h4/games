@@ -1,0 +1,23 @@
+body{background:#ffd3df;display:grid;grid-template-rows:1fr auto}
+#wrap{background:radial-gradient(circle at 50% 54%,#fff3f6 0 34%,transparent 34.3%),repeating-linear-gradient(90deg,#ffc5d5 0 34px,#ffd3df 34px 68px)}
+#wrap{position:relative;min-height:0;display:grid;place-items:center;padding:calc(64px + var(--sat)) 6px 6px;overflow:hidden}
+#stage{position:relative;height:100%;aspect-ratio:600/660;max-width:100%;touch-action:none;cursor:crosshair}
+#stage.fit{height:auto;width:100%}
+#stage>*{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#deco .st{pointer-events:auto;cursor:grab}
+#tools{position:relative;z-index:10;background:var(--paper);border-radius:26px 26px 0 0;padding:10px calc(8px + var(--sar)) calc(10px + var(--sab)) calc(8px + var(--sal));display:flex;flex-direction:column;gap:8px;min-width:0}
+.tabs,.opts{display:flex;gap:8px;overflow-x:auto;touch-action:pan-x;scrollbar-width:none;padding:4px}
+.tabs::-webkit-scrollbar,.opts::-webkit-scrollbar{display:none}
+.tabs button{flex:1 0 62px;height:66px;border-radius:16px;font-size:14px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.tabs button b{font-size:27px;line-height:34px;font-weight:400}.tabs button[aria-pressed=true]{background:#ff8fb3;color:#3b1424}
+.opts{min-height:68px;align-items:center}
+.opts button{flex:none;width:56px;height:56px;border-radius:50%;border:4px solid #fff;box-shadow:0 0 0 2px #dcd5c6}.opts button[aria-pressed=true]{box-shadow:0 0 0 4px var(--ink)}
+.opts .thing{border-radius:16px;background:#f3ecdd;display:grid;place-items:center}.opts .thing svg{width:44px;height:44px;overflow:visible}
+.opts p{margin:0 auto;font-size:19px}
+.opts>:first-child{margin-left:auto}.opts>:last-child{margin-right:auto}
+.bub{position:absolute;border-radius:50%;background:radial-gradient(circle at 30% 30%,#fff,#d8f1ffcc 60%,#a8dcffaa);pointer-events:none;animation:bub 1s forwards;inset:auto!important}
+@keyframes bub{to{transform:translateY(-60px) scale(.4);opacity:0}}
+.pets{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.pets button{background:#ffe3ea;border-radius:20px;padding:6px 6px 4px;font-size:17px}.pets svg{width:100%;display:block}
+.photo{width:100%;border-radius:18px;display:block;margin-bottom:4px}
+@media (orientation:landscape) and (max-height:560px){body{grid-template:1fr/1fr 300px}#tools{border-radius:26px 0 0 26px;justify-content:center;padding-top:62px}.tabs{display:grid;grid-template-columns:repeat(4,1fr)}.tabs button{height:54px}.tabs button b{font-size:22px;line-height:26px}#wrap{padding:8px 6px}.opts{touch-action:pan-x}}
+#wrap{grid-template-rows:minmax(0,1fr)}
