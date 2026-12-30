@@ -8,6 +8,7 @@ const G = 7.5; // game gravity, in units/s²
 export const FLY = {
   Propeller: { lim: 3.800, weak: 2, pull: 5.600, neg: -1.800, roll: 1.700, push: .72, note: 'Light and nimble. Loops if you dive for speed first, but don’t yank it. 3.8 G.' },
   Jet: { lim: 2.500, pull: 3.900, neg: -1, roll: .7, push: .85, bank: 1.170, nose: .55, note: 'An airliner. Smooth and steady, please! 2.5 G.' },
+  'Red Arrow': { lim: 8, pull: 9.600, neg: -4, roll: 4.200, push: 1.250, note: 'The display jet. Rolls like a corkscrew. Tap SMOKE and draw in the sky! 8 G.' },
   'F-14': { lim: 7.500, pull: 9.600, neg: -3, roll: 2.700, push: 1.550, note: 'Swing wings, big loops, and nothing to stop you overdoing it. 7.5 G.' },
   'F-35': { lim: 9, pull: 9, neg: -3, roll: 3.600, push: 1.650, fbw: 1, note: 'The best at tight turns. Its computer protects the wings. 9 G.' },
   'F-117': { lim: 6, pull: 5, neg: -1.500, roll: 1.700, push: .95, fbw: 1, bank: 1.450, nose: .8, note: 'Sneaky, not sporty. No loops: its computer says no.' },

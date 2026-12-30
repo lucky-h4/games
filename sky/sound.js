@@ -1,7 +1,7 @@
 // Engine sounds, all synthesised. A jet is four layers: turbine whine, exhaust roar, afterburner rumble and rushing air.
 import { clamp, lerp } from '../shared/ui.js';
 /* whine: turbine pitch (Hz), deep: size of the roar, soft: quietness */
-const VOICE = { Jet: { whine: 1500, deep: .8, soft: .75 }, 'F-14': { whine: 1150, deep: 1.150, soft: 1 }, 'F-35': { whine: 1350, deep: 1.250, soft: 1 }, 'F-117': { whine: 1700, deep: .6, soft: .55 }, 'SR-71': { whine: 900, deep: 1.350, soft: 1 } };
+const VOICE = { 'Red Arrow': { whine: 1600, deep: .85, soft: .9 }, Jet: { whine: 1500, deep: .8, soft: .75 }, 'F-14': { whine: 1150, deep: 1.150, soft: 1 }, 'F-35': { whine: 1350, deep: 1.250, soft: 1 }, 'F-117': { whine: 1700, deep: .6, soft: .55 }, 'SR-71': { whine: 900, deep: 1.350, soft: 1 } };
 export class Engine {
   constructor(ac, out) {
     this.ac = ac; this.rpm = 0; const n = ac.createBuffer(1, ac.sampleRate * 3, ac.sampleRate), d = n.getChannelData(0); let b = 0; for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; b = b * .97 + w * .03; d[i] = w * .35 + b * 3; } for (let i = 0, k = ac.sampleRate / 10 | 0; i < k; i++) { const q = i / k; d[d.length - k + i] = d[d.length - k + i] * (1 - q) + d[i] * q; }
