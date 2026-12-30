@@ -20,3 +20,7 @@ body{background:#7cc6f2}
 .planes{display:flex;gap:10px;justify-content:center}.planes button{padding:8px 14px;border-radius:14px;background:#ece8dc;min-height:48px;font-size:17px}.planes button[aria-pressed=true]{background:var(--ink);color:#fff}
 .flip{margin-top:12px;display:inline-flex;gap:10px;align-items:center;font-size:16px;min-height:44px}.flip input{width:24px;height:24px;accent-color:var(--go)}
 @media (max-height:480px){.dials{flex-direction:row}#yoke{width:150px;height:150px}#yoke svg{width:116px;height:116px}.goal{top:calc(8px + var(--sat));z-index:51}.toast{top:calc(120px + var(--sat))}}
+.planes{flex-wrap:wrap}
+.sys{gap:8px}.sys button{height:58px}.card .row{gap:12px}
+#ball{position:absolute;z-index:30;right:calc(16px + var(--sar));top:calc(80px + var(--sat));width:46px;height:150px;border-radius:14px;background:#141a2ee0;border:3px solid #fffaf0;pointer-events:none}#ball::before{content:"";position:absolute;left:-10px;right:-10px;top:50%;height:6px;margin-top:-3px;background:#22c069;border-radius:3px}#ball i{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px;border-radius:50%;background:#ffb52e;box-shadow:0 0 12px #ffb52e;transition:top .1s}#ball.ok i{background:#6dff8d;box-shadow:0 0 14px #6dff8d}#ball.low i{background:#ff3b3b;box-shadow:0 0 14px #ff3b3b}
+@media (max-height:480px){.sys{gap:6px}.sys button{height:50px}#ball{height:110px}}

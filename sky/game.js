@@ -1,11 +1,12 @@
 import * as T from 'three';
 import { build, box, cyl, ball, cone, ico } from '../shared/geo.js';
+import { JETS, swingWing, flameGeo, lairGeo, carrierGeo, DECK, STRIP, WIRES, CAT, inStrip, fromStrip } from './jets.js';
 import { $, el, bar, gap, iconBtn, modal, snd, rnd, pick, clamp, lerp, loop, confetti, store, toast, audio, noise, tone } from '../shared/ui.js';
 
 const cv = el('canvas', { id: 'view' }); document.body.append(cv);
 const R = new T.WebGLRenderer({ canvas: cv, antialias: true }); R.setPixelRatio(Math.min(devicePixelRatio, 2));
 const scene = new T.Scene(), SKY = '#8fd0f5'; scene.background = new T.Color(SKY); scene.fog = new T.Fog(SKY, 900, 3300);
-const cam = new T.PerspectiveCamera(60, 1, .5, 5000);
+const cam = new T.PerspectiveCamera(60, 1, .5, 16000);
 const size = () => { R.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.fov = cam.aspect < 1 ? 70 : 56; cam.updateProjectionMatrix(); }; addEventListener('resize', size); size();
 scene.add(new T.HemisphereLight('#ffffff', '#8fb87a', 2)); const sun = new T.DirectionalLight('#fff0cc', 2.4); sun.position.set(500, 900, 300); scene.add(sun);
 const vmat = o => new T.MeshLambertMaterial({ vertexColors: true, ...o });
@@ -41,7 +42,7 @@ function H(x, z) {
     }
   }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('color', new T.Float32BufferAttribute(C, 3)); g.computeVertexNormals(); scene.add(new T.Mesh(g, vmat()));
-  const sea = new T.Mesh(new T.PlaneGeometry(14000, 14000), new T.MeshLambertMaterial({ color: '#2f9fdb' })); sea.rotation.x = -Math.PI / 2; scene.add(sea);
+  const sea = new T.Mesh(new T.PlaneGeometry(60000, 60000), new T.MeshLambertMaterial({ color: '#2f9fdb' })); sea.rotation.x = -Math.PI / 2; scene.add(sea);
 }
 const d = new T.Object3D();
 function scatter(geo, n, place, mat = vmat()) { const im = new T.InstancedMesh(geo, mat, n); im.frustumCulled = false; for (let i = 0; i < n; i++) { d.rotation.set(0, 0, 0); d.scale.setScalar(1); place(d, i); d.updateMatrix(); im.setMatrixAt(i, d.matrix); } scene.add(im); return im; }
@@ -62,56 +63,85 @@ for (const p of PORTS) { // airports
   const m = new T.Mesh(build(g), vmat()); m.position.set(p.x, FLAT + .15, p.z); m.rotation.y = p.a; scene.add(m);
 }
 
+{ const v = ISLES[3], m = new T.Mesh(lairGeo, vmat()); m.position.set(v.x, H(v.x, v.z) - .5, v.z - 14); scene.add(m); } // something is hidden in the volcano...
+const ship = { x: 0, z: -2550, a: .5, v: 0, g: new T.Group() }, SX = 0, SZ = -2550; ship.g.rotation.order = 'YXZ'; ship.g.add(new T.Mesh(carrierGeo(), vmat())); { const w = new T.Mesh(new T.PlaneGeometry(70, 190), new T.MeshBasicMaterial({ color: '#dff3fb', transparent: true, opacity: .4, depthWrite: false })); w.rotation.x = -Math.PI / 2; w.position.set(0, .5, 215); ship.g.add(w); ship.wake = w; } scene.add(ship.g);
+const toShip = (x, z) => { const c = Math.cos(ship.a), q = Math.sin(ship.a), dx = x - ship.x, dz = z - ship.z; return [dx * c - dz * q, dx * q + dz * c]; }, fromShip = (a, b) => { const c = Math.cos(ship.a), q = Math.sin(ship.a); return [ship.x + a * c + b * q, ship.z - a * q + b * c]; };
+const onHull = (a, b) => b < 148 && b > -150 && a < (b < -90 ? 20 - (-90 - b) * .18 : 20) && a > (b > -55 && b < 30 ? -31 : b >= 30 ? Math.max(-31 + (b - 30) * .17, -20) : -20 + Math.max(0, -90 - b) * .18), slot = (a, b) => fromShip(...fromStrip(a, b)); // slot: a point on (or behind) the landing strip
+
 /* ---------- planes (nose points to -Z) ---------- */
 const PLANES = {
   Propeller: { top: 60, stall: 23, col: '#ff4d4d', g: c => [[cyl(1.05, 1.15, 4, 12), c, [0, 0, -1], [Math.PI / 2, 0, 0]], [cyl(1.1, .35, 4.5, 12), c, [0, .1, 3.2], [Math.PI / 2, 0, 0]], [cyl(.7, 1.05, .7, 12), '#ffc93c', [0, 0, -3.3], [Math.PI / 2, 0, 0]], [ball(.95, 12), '#bfe9ff', [0, .85, -.2], [0, 0, 0], [.9, .9, 1.7]], [box(12, .22, 1.9), '#fff', [0, .45, -.6]], [box(2, .24, 1.92), c, [5, .45, -.6]], [box(2, .24, 1.92), c, [-5, .45, -.6]], [box(4.4, .18, 1.2), '#fff', [0, .4, 5]], [box(.2, 1.9, 1.4), '#ffc93c', [0, 1.3, 5.1], [-.25, 0, 0]]] },
   Jet: { top: 92, stall: 27, col: '#2f80ed', g: c => [[cyl(1.1, 1.1, 7, 14), '#fff', [0, 0, 0], [Math.PI / 2, 0, 0]], [cyl(.1, 1.1, 2, 14), '#fff', [0, 0, -4.500], [-Math.PI / 2, 0, 0]], [cyl(1.1, .3, 3, 14), c, [0, .15, 5], [Math.PI / 2, 0, 0]], [box(2.24, .3, 7), c, [0, -.1, 0]], [box(1.5, .5, .7), '#26304a', [0, .55, -3.900], [.5, 0, 0]], [box(6, .2, 2), '#dfe7f5', [3.200, -.3, .9], [0, -.45, 0]], [box(6, .2, 2), '#dfe7f5', [-3.200, -.3, .9], [0, .45, 0]], [cyl(.55, .5, 2, 10), '#8b93aa', [2.700, -.9, .3], [Math.PI / 2, 0, 0]], [cyl(.55, .5, 2, 10), '#8b93aa', [-2.700, -.9, .3], [Math.PI / 2, 0, 0]], [box(4.600, .16, 1.200), '#dfe7f5', [0, .4, 5.700]], [box(.2, 2.400, 1.600), c, [0, 1.600, 5.600], [-.35, 0, 0]]] },
+  ...JETS,
 };
+const known = () => Object.keys(PLANES).filter(n => !PLANES[n].secret || store.get('sky.secret', false));
 const plane = new T.Group(); plane.rotation.order = 'YXZ'; scene.add(plane);
-let model, prop, gearM, flapM, type = store.get('sky.plane', 'Propeller'); if (!PLANES[type]) type = 'Propeller';
+let model, prop, gearM, flapM, type = store.get('sky.plane', 'Propeller'); if (!known().includes(type)) type = 'Propeller'; let wings = [], flames = [], hookM;
 function buildPlane() {
   plane.clear(); const P = PLANES[type]; model = new T.Mesh(build(P.g(P.col)), vmat()); plane.add(model);
   prop = new T.Mesh(build([[box(4.4, .34, .1), '#3a4157']]), vmat()); prop.position.z = -3.7; prop.visible = type === 'Propeller'; plane.add(prop);
   const leg = (x, z) => [[cyl(.1, .1, 1.3, 6), '#8b93aa', [x, -.65, z]], [cyl(.42, .42, .32, 12), '#2c3040', [x, -1.2, z], [0, 0, Math.PI / 2]]];
   gearM = new T.Mesh(build([...leg(0, -2.6), ...leg(1.3, .8), ...leg(-1.3, .8)]), vmat()); gearM.position.y = -.7; plane.add(gearM);
-  flapM = new T.Mesh(build([[box(2.200, .14, 1), '#ffc93c', [2.500, 0, .5]], [box(2.200, .14, 1), '#ffc93c', [-2.500, 0, .5]]]), vmat()); flapM.position.set(0, type === 'Jet' ? -.3 : .45, type === 'Jet' ? 1.600 : .3); plane.add(flapM);
+  flapM = new T.Mesh(build([[box(2.200, .14, 1), '#ffc93c', [2.500, 0, .5]], [box(2.200, .14, 1), '#ffc93c', [-2.500, 0, .5]]]), vmat()); flapM.position.set(0, type === 'Jet' ? -.3 : .45, type === 'Jet' ? 1.600 : .3); if (!P.jet) plane.add(flapM);
+  wings = P.swing ? [-1, 1].map(q => { const w = new T.Mesh(swingWing(P.wing, q), vmat()); w.position.set(q * 1.700, .18, .4); plane.add(w); return w; }) : []; const fm = new T.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: .85 }); flames = (P.burn || []).map(b => { const f = new T.Mesh(flameGeo, fm); f.position.set(...b); plane.add(f); return f; });
+  hookM = new T.Mesh(build([[box(.14, .14, 2.600), '#ffcf3a', [0, 0, 1.300]], [box(.6, .2, .2), '#20242f', [0, 0, 2.600]]]), vmat()); hookM.position.set(0, -.6, P.jet ? 3.600 : 2.800); plane.add(hookM); syncSys();
 }
 const blob = new T.Mesh(new T.CircleGeometry(4.500, 20), new T.MeshBasicMaterial({ color: '#0a1a20', transparent: true, opacity: .35, depthWrite: false })); blob.rotation.x = -Math.PI / 2; scene.add(blob);
 const ringG = new T.TorusGeometry(17, 1.7, 8, 30), ringOn = new T.MeshBasicMaterial({ color: '#ffd23f' }), ringOff = new T.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: .55 }); let rings = [];
 
 /* ---------- flying ---------- */
-const S = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, v: 0, thr: 0, gear: true, gearT: 1, flaps: false, flapT: 0, ground: true, belly: false, wait: 0, landed: 0 };
+const S = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, v: 0, thr: 0, gear: true, gearT: 1, flaps: false, flapT: 0, ground: true, belly: false, wait: 0, landed: 0, hook: false, hookT: 0, hovT: 0, deck: false, cat: 0, trap: 0 };
 let mode = 'menu', goal = 1, clock = 0, view = 0, yoke = { x: 0, y: 0 }, flip = store.get('sky.flip', false), hintT = 0, hints = {}, demo = 0;
 let stamps = store.get('sky.stamps', []);
 const HELP = [['throttle', 'Push the THROTTLE all the way up!'], ['pull', () => flip ? 'Fast enough! Push the yoke UP to take off' : 'Fast enough! Pull the yoke DOWN to take off'], ['gearup', 'You’re flying! Tap GEAR to tuck the wheels in']];
 function hint(k) { if (hints[k]) return; hints[k] = 1; const t = HELP.find(h => h[0] === k)[1]; toast(typeof t === 'function' ? t() : t, 3800); }
-function onRunway(p, back = 45) { const [x, z] = world(p, 0, RL / 2 - back); Object.assign(S, { x, z, y: FLAT + 2.3, yaw: p.a, pitch: 0, roll: 0, v: 0, thr: 0, gear: true, gearT: 1, flaps: false, ground: true, belly: false, wait: 0, landed: 0 }); }
-function approach(p) { const [x, z] = world(p, 0, RL / 2 + 1050); Object.assign(S, { x, z, y: 135, yaw: p.a, pitch: 0, roll: 0, v: 42, thr: .55, gear: false, gearT: 0, flaps: false, ground: false, belly: false, wait: 0, landed: 0 }); }
+const cruise = () => clamp(PLANES[type].stall * 1.600 / (PLANES[type].top * .88), 0, 1), fresh0 = { hook: false, hookT: 0, hovT: 0, deck: false, cat: 0, trap: 0, spot: false };
+function onCat() { const [x, z] = fromShip(...CAT); Object.assign(S, fresh0, { x, z, y: DECK + 2.300, yaw: ship.a, pitch: 0, roll: 0, v: 0, thr: 0, gear: true, gearT: 1, flaps: false, ground: true, deck: true, cat: 1, belly: false, wait: 0, landed: 0 }); snap = true; syncUI(); }
+function onRunway(p, back = 45) { const [x, z] = world(p, 0, RL / 2 - back); Object.assign(S, fresh0, { x, z, y: FLAT + 2.3, yaw: p.a, pitch: 0, roll: 0, v: 0, thr: 0, gear: true, gearT: 1, flaps: false, ground: true, belly: false, wait: 0, landed: 0 }); }
+function approach(p) { const [x, z] = world(p, 0, RL / 2 + 1050); Object.assign(S, fresh0, { x, z, y: 135, yaw: p.a, pitch: 0, roll: 0, v: PLANES[type].stall * 1.750, thr: cruise(), gear: false, gearT: 0, flaps: false, ground: false, belly: false, wait: 0, landed: 0 }); }
 function clearRings() { rings.forEach(r => scene.remove(r)); rings = []; }
 function addRing(x, y, z, yaw, r = 1) { const m = new T.Mesh(ringG, ringOff); m.position.set(x, y, z); m.rotation.y = yaw; m.scale.setScalar(r); scene.add(m); rings.push(m); }
 function start(m) {
-  mode = m; clearRings(); clock = 0; hints = {}; goal = 0; buildPlane();
+  mode = m; clearRings(); clock = 0; hints = {}; goal = 0; buildPlane(); snap = true; Object.assign(ship, { x: SX, z: SZ, a: .5, v: m === 'carrier' || m === 'launch' ? 6 : 0 });
   if (m === 'free') { onRunway(PORTS[0]); goal = [1, 2, 0].find(i => !stamps.includes(i)) ?? 1; hint('throttle'); }
   if (m === 'rings') { onRunway(PORTS[0]); let x = 0, z = -620, yaw = 0, y = 55; for (let i = 0; i < 10; i++) { addRing(x, Math.max(y, H(x, z) + 45), z, yaw); yaw += [.3, .5, .6, .6, .5, .5, -.3, .5, .6, .4][i]; x -= Math.sin(yaw) * 330; z -= Math.cos(yaw) * 330; y = 60 + [20, 45, 60, 45, 20, 30, 55, 70, 45, 30][i]; } hint('throttle'); }
   if (m === 'land') { approach(PORTS[0]); for (let i = 0; i < 6; i++) { const lz = RL / 2 + 860 - i * 160; const [x, z] = world(PORTS[0], 0, lz); addRing(x, FLAT + 10 + (lz - RL / 2 + 90) * .115, z, 0, .9); } toast('Follow the rings down. Put your wheels out!', 4000); }
+  if (m === 'carrier') { const [x, z] = slot(0, 1250); Object.assign(S, fresh0, { x, z, y: 150, yaw: ship.a + STRIP, pitch: 0, roll: 0, v: PLANES[type].stall * 1.750, thr: cruise(), gear: false, gearT: 0, flaps: false, ground: false, belly: false, wait: 0, landed: 0 }); for (let i = 0; i < 6; i++) addRing(0, 0, 0, 0, i > 4 ? .7 : .9); moveRings(); toast('GEAR down, HOOK down, and follow the rings to the ship', 4500); }
+  if (m === 'launch') { onCat(); goal = 99; toast('Push the throttle to the top and hold on tight!', 4000); }
   syncUI();
 }
+const RINGZ = [1080, 890, 700, 510, 330, 185]; // glide rings travel with the ship
+function moveRings() { if (mode !== 'carrier') return; rings.forEach((r, i) => { const [x, z] = slot(0, RINGZ[i]); r.position.set(x, DECK + 3 + (RINGZ[i] - 45) * .105, z); r.rotation.y = ship.a + STRIP; }); }
 function menu() {
   mode = 'menu'; $('.veil')?.remove(); buildPlane(); clearRings();
-  const ps = el('div', { class: 'planes' }, ...Object.keys(PLANES).map(n => el('button', { 'aria-pressed': String(n === type), onclick: e => { type = n; store.set('sky.plane', n); buildPlane(); snd.tap(); [...ps.children].forEach(b => b.setAttribute('aria-pressed', String(b === e.currentTarget))); } }, n)));
+  const ps = el('div', { class: 'planes' }, ...known().map(n => el('button', { 'aria-pressed': String(n === type), onclick: e => { type = n; store.set('sky.plane', n); buildPlane(); snd.tap(); ps.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === e.currentTarget))); } }, n)));
   const f = el('input', { type: 'checkbox' }); f.checked = flip; f.onchange = () => { flip = f.checked; store.set('sky.flip', flip); };
-  modal({ title: 'Sky Pilot', body: el('div', {}, ps, el('label', { class: 'flip' }, f, 'Push up to climb')), buttons: [['Fly to the islands', () => start('free')], ['Star rings', () => start('rings'), 'alt'], ['Landing practice', () => start('land'), 'alt']] });
+  modal({ title: 'Sky Pilot', body: el('div', {}, ps, el('label', { class: 'flip' }, f, 'Push up to climb')), buttons: [['Fly to the islands', () => start('free')], ['Star rings', () => start('rings'), 'alt'], ['Landing practice', () => start('land'), 'alt'], ['Land on the ship', () => start('carrier'), 'alt'], ['Catapult launch', () => start('launch'), 'alt']] });
 }
 function oops(title, sound) {
   S.wait = 2.2; S.v = 0; sound(); toast(title, 2100); navigator.vibrate?.(80);
 }
-function respawn() { if (mode === 'land') return start('land'); if (mode === 'rings') { const i = goal; if (!i) return onRunway(PORTS[0]); const r = rings[i - 1]; Object.assign(S, { x: r.position.x, y: r.position.y + 5, z: r.position.z, yaw: r.rotation.y, pitch: 0, roll: 0, v: 45, thr: .8, gear: false, ground: false, belly: false, wait: 0 }); return syncUI(); } onRunway(PORTS[0]); syncUI(); }
+function respawn() { if (mode === 'carrier') return start('carrier'); if (mode === 'launch') return start('launch'); if (mode === 'land') return start('land'); if (mode === 'rings') { const i = goal; if (!i) return onRunway(PORTS[0]); const r = rings[i - 1]; Object.assign(S, fresh0, { x: r.position.x, y: r.position.y + 5, z: r.position.z, yaw: r.rotation.y, pitch: 0, roll: 0, v: 45, thr: .8, gear: false, ground: false, belly: false, wait: 0 }); return syncUI(); } onRunway(PORTS[0]); syncUI(); }
+function touchDeck(vy, a, b) { // a, b: where on the ship
+  const [sx, sz] = inStrip(a, b), hov = S.hovT > .7;
+  if (S.gearT < .8) return oops('Clang! Put your GEAR down first', snd.bump); if (vy < (hov ? -9 : -16) || Math.abs(S.roll) > .8) return oops('Boing! Too hard. Come in more gently', snd.bump);
+  S.ground = S.deck = true; S.pitch = 0; S.cat = 0; noise(.3, { f: 1500, vol: .4 }); if (hov) { S.v = 0; S.landed = 3; S.how = 'Straight down. Hover landing!'; return; }
+  const line = Math.cos(S.yaw - ship.a - STRIP) > .8 && Math.abs(sx) < 15, n = WIRES.findIndex(w => w < sz + 1); if (S.hookT > .7 && line && n >= 0 && sz < 98) { S.trap = n + 1; S.wireZ = WIRES[n]; S.landed = n === 1 || n === 2 ? 3 : 2; S.how = `You caught wire number ${n + 1}.${n === 2 ? ' That’s the perfect one!' : ''}`; }
+  else { toast(S.hookT < .7 ? 'No HOOK! Full power, go round again!' : 'Missed the wires! Full power, go round!', 2600); tone(700, .5, { type: 'square', to: 900, vol: .1 }); }
+}
+function onShip() { // stopped on deck
+  const st = S.landed; S.landed = 0; S.trap = 0; snd.win(); if (st === 3) confetti();
+  if (mode === 'free') { toast(`Welcome aboard! ${S.how}`, 2600); return setTimeout(() => { if (mode === 'free' && S.deck && S.v < 2) { onCat(); toast('You’re on the catapult. Throttle up to launch!', 3500); } }, 2600); }
+  mode = 'end'; store.set('sky.ship', Math.max(st, store.get('sky.ship', 0))); modal({ title: st === 3 ? 'Perfect trap!' : 'You’re aboard!', stars: st, text: S.how, buttons: [['Catapult launch!', () => start('launch')], ['Land again', () => start('carrier'), 'alt'], ['Fly to the islands', () => start('free'), 'quiet']] });
+}
+function secret() { store.set('sky.secret', true); snd.win(); confetti(220); modal({ title: 'You found the secret base!', text: 'Hidden inside the volcano is the SR-71 Blackbird, the fastest jet ever. It flies to the edge of space, and now it’s yours.', buttons: [['Fly it now!', () => { type = 'SR-71'; store.set('sky.plane', type); start('free'); }], ['Keep flying', null, 'alt']] }); }
 function touchdown(vy) {
+  if (S.hovT > .7 && H(S.x, S.z) > 1.500) { if (S.gearT < .8) return oops('Bump! Put your GEAR down first', snd.bump); if (vy < -9) return oops('Boing! Too fast. Gently does it', snd.bump); S.ground = true; S.pitch = 0; S.v = 0; S.spot = !portAt(S.x, S.z, 40, 60); S.port = portAt(S.x, S.z, 40, 60); noise(.3, { f: 700, vol: .4 }); if (S.port) { S.landed = 3; } else { toast('Hover landing! You can park anywhere', 2500); snd.coin(); } return; }
   const p = portAt(S.x, S.z, 40, 60), rw = portAt(S.x, S.z, 2, 5);
   if (H(S.x, S.z) < 1.5) return oops('SPLASH! Let’s dry off and try again', snd.splash);
   if (!p) return oops('Bump! Planes like runways best', snd.bump);
   if (vy < -11 || Math.abs(S.roll) > .75) return oops('Boing! Too hard. Come down more gently', snd.bump);
-  S.ground = true; S.pitch = 0; S.belly = S.gearT < .8; S.port = p; S.landed = S.belly ? 1 : vy > -5.500 && Math.abs(S.roll) < .3 && rw ? 3 : 2;
+  S.ground = true; S.pitch = 0; S.belly = S.gearT < .8; S.port = p; S.landed = S.belly ? 1 : vy > (PLANES[type].jet ? -8 : -5.500) && Math.abs(S.roll) < .3 && rw ? 3 : 2;
   if (S.belly) { noise(1, { f: 900, to: 300, vol: .5 }); toast('Scraaape! You forgot your wheels!', 2800); } else { noise(.25, { f: 1800, vol: .3 }); toast('Touchdown! Throttle all the way down to brake', 3000); }
 }
 function parked() {
@@ -131,9 +161,19 @@ function step(dt) {
   if (keys.arrowleft) ix = -1; if (keys.arrowright) ix = 1; if (keys.arrowup) iy = flip ? 1 : -1; if (keys.arrowdown) iy = flip ? -1 : 1;
   if (keys.w || keys.s) { S.thr = clamp(S.thr + (keys.w ? 1 : -1) * dt * .8, 0, 1); syncUI(); }
   const mv = (a, t, r) => a + clamp(t - a, -r * dt, r * dt); S.gearT = mv(S.gearT, S.gear ? 1 : 0, .8); S.flapT = mv(S.flapT, S.flaps ? 1 : 0, 1);
-  const stall = P.stall * (1 - .28 * S.flapT);
+  const stall = P.stall * (1 - .28 * S.flapT * (P.hover ? 0 : 1)) * (1 - S.hovT), A = P.acc || 1; S.hookT = mv(S.hookT, S.hook ? 1 : 0, 1.500); S.hovT = mv(S.hovT, P.hover && S.flaps ? 1 : 0, .55);
+  { const q = ship.v * dt; ship.x -= Math.sin(ship.a) * q; ship.z -= Math.cos(ship.a) * q; if (S.deck) { S.x -= Math.sin(ship.a) * q; S.z -= Math.cos(ship.a) * q; } moveRings(); }
+  if (S.ground && S.hovT > .8 && S.thr > .56) { S.ground = S.deck = S.spot = false; S.cat = 0; S.landed = 0; S.y += 1.6; snd.whoosh(); }
+  if (S.ground && S.deck) { // rolling about on the ship
+    if (S.cat === 1 && S.thr > .9 && !(S.hovT > .1)) { S.cat = 2; noise(1.600, { f: 300, to: 1500, vol: .6 }); toast('LAUNCH!', 1000); navigator.vibrate?.(120); }
+    if (S.trap) { S.v = Math.max(0, S.v - (S.v > 8 ? 42 : 16) * dt); S.thr = Math.max(0, S.thr - dt); syncUI(); } else if (S.cat === 2) S.v += 46 * dt; else if (S.cat === 1) S.v = 0; else S.v = mv(S.v, S.thr * P.top, S.v > S.thr * P.top ? (S.thr < .08 ? 9 : 4) : 9 * A);
+    if (!S.cat) S.yaw -= ix * dt * .4 * clamp(S.v / 9, 0, 1); S.roll = lerp(S.roll, 0, dt * 6); S.pitch = 0; S.x -= Math.sin(S.yaw) * S.v * dt; S.z -= Math.cos(S.yaw) * S.v * dt; S.y = deckY + 2.300; const [a, b] = toShip(S.x, S.z);
+    if (!onHull(a, b)) { const c = S.cat === 2; S.ground = S.deck = false; S.cat = 0; S.landed = S.trap = 0; if (c) { S.pitch = .22; S.v = Math.max(S.v, P.stall * 1.900); setTimeout(() => mode !== 'menu' && !S.ground && toast(mode === 'launch' ? 'Wheels up! Fly round and land back on the ship' : 'Wheels up! Tap GEAR', 3500), 1300); } else if (S.v > stall) S.pitch = .1; }
+    else if (a > 11 && b < 36 && b > 8 && S.v > 2) return oops('Mind the tower!', snd.bump); if (S.landed && S.v < .8) onShip(); hintT = Math.max(0, hintT - dt); return;
+  }
+  if (S.ground && S.spot) { S.v = 0; S.y = H(S.x, S.z) + 2.300; return; }
   if (S.ground) {
-    const target = S.belly ? 0 : S.thr * P.top * (1 - .15 * S.flapT), acc = S.belly ? 16 : S.v > target ? (S.thr < .08 ? 15 : 5) : 9; S.v = mv(S.v, target, acc);
+    const target = S.belly ? 0 : S.thr * P.top * (1 - .15 * S.flapT), acc = S.belly ? 16 : S.v > target ? (S.thr < .08 ? 15 : 5) : 9 * A; S.v = mv(S.v, target, acc);
     S.yaw -= ix * dt * .75 * clamp(S.v / 9, 0, 1) * (S.v > 25 ? .5 : 1); S.roll = lerp(S.roll, 0, dt * 6);
     const can = S.v > stall && !S.belly; S.pitch = lerp(S.pitch, can && iy > .1 ? iy * .32 : 0, 1 - Math.exp(-dt * 4)); if (S.v > stall + 3 && !S.landed) hint('pull');
     S.x -= Math.sin(S.yaw) * S.v * dt; S.z -= Math.cos(S.yaw) * S.v * dt;
@@ -141,55 +181,64 @@ function step(dt) {
     else { S.y = FLAT + (S.belly ? 1.1 : 2.3); if (!portAt(S.x, S.z, 62, 75)) { if (S.v > 18) return oops('Whoops, off the end! Back to the runway', snd.bump); const [lx, lz] = local(portAt(S.x, S.z, 140, 160) || PORTS[0], S.x, S.z); S.x -= -Math.sin(S.yaw) * S.v * dt * 2; S.z -= -Math.cos(S.yaw) * S.v * dt * 2; S.v = 0; S.yaw += dt * 1.500; } }
     if (S.landed && S.v < 1.2) parked();
   } else {
-    S.roll = lerp(S.roll, ix * .95, 1 - Math.exp(-dt * 2.6)); S.pitch = lerp(S.pitch, iy > 0 ? iy * .5 : iy * .55, 1 - Math.exp(-dt * 2.2)); S.yaw -= Math.sin(S.roll) * dt * .85;
-    const target = Math.max(12, S.thr * P.top * (1 - .12 * S.gearT) * (1 - .15 * S.flapT) - Math.sin(S.pitch) * 24); S.v = mv(S.v, target, 7);
-    const slow = Math.max(0, stall * 1.12 - S.v), vy = Math.sin(S.pitch) * S.v - slow * 1.1; if (slow > 4) S.pitch = lerp(S.pitch, -.2, dt * 1.500);
-    const f = Math.cos(S.pitch) * S.v; S.x -= Math.sin(S.yaw) * f * dt; S.z -= Math.cos(S.yaw) * f * dt; S.y = Math.min(S.y + vy * dt, 420);
+    S.roll = lerp(S.roll, ix * .95, 1 - Math.exp(-dt * 2.6)); S.pitch = lerp(S.pitch, (iy > 0 ? iy * .5 : iy * .55) * (1 - S.hovT * .55), 1 - Math.exp(-dt * 2.2)); if (S.hovT > 0) { S.yaw -= ix * dt * .75 * S.hovT; S.roll *= 1 - Math.min(1, dt * 2.500 * S.hovT); } S.yaw -= Math.sin(S.roll) * dt * .85;
+    const fast = Math.max(12, S.thr * P.top * (1 - .12 * S.gearT) * (1 - .15 * S.flapT) - Math.sin(S.pitch) * 24), target = lerp(fast, iy < 0 ? -iy * 24 : 0, S.hovT); S.v = mv(S.v, target, S.v > target ? Math.max(9, 7 * A * .8) : 7 * A);
+    const slow = Math.max(0, stall * 1.12 - S.v), vy = lerp(Math.sin(S.pitch) * S.v - slow * 1.1, (S.thr - .5) * 17, S.hovT); if (slow > 4) S.pitch = lerp(S.pitch, -.2, dt * 1.500);
+    const f = Math.cos(S.pitch) * S.v; S.x -= Math.sin(S.yaw) * f * dt; S.z -= Math.cos(S.yaw) * f * dt; const oy = S.y; S.y = Math.min(S.y + vy * dt, P.ceil || 420);
+    { const [a, b] = toShip(S.x, S.z); if (S.y < 60 && onHull(a, b)) { if (S.y < deckY - 1.500) return oops('CLONK! Too low. Stay above the deck', snd.bump); if (a > 11.500 && b < 36 && b > 8 && S.y < DECK + 30) return oops('Mind the tower!', snd.bump); if (S.y < deckY + 2.300) { S.y = deckY + 2.300; return touchDeck(vy, a, b); } } }
+    { const q = ISLES[3]; if (!store.get('sky.secret', false) && Math.hypot(S.x - q.x, S.z - q.z) < 75 && S.y < H(q.x, q.z) + 62 && mode === 'free') return secret(); }
     const gh = Math.max(portAt(S.x, S.z, 60, 70) ? FLAT : H(S.x, S.z), 0); if (S.y < gh + (S.gearT > .8 ? 2.3 : 1.1)) { S.y = gh + 1.2; touchdown(vy); }
-    if (Math.hypot(S.x, S.z) > 3300) { const want = Math.atan2(S.x, S.z), df = Math.atan2(Math.sin(want - S.yaw), Math.cos(want - S.yaw)); S.yaw += clamp(df, -1, 1) * dt * 1.6; if (!hintT) { toast('Turning back to the islands…'); hintT = 5; } }
+    if (Math.hypot(S.x, S.z) > (P.big ? 6300 : P.jet ? 4300 : 3300)) { const want = Math.atan2(S.x, S.z), df = Math.atan2(Math.sin(want - S.yaw), Math.cos(want - S.yaw)); S.yaw += clamp(df, -1, 1) * dt * 1.6; if (!hintT) { toast('Turning back to the islands…'); hintT = 5; } }
   }
   hintT = Math.max(0, hintT - dt);
-  if (rings.length && goal < rings.length) { const r = rings[goal].position; if (Math.hypot(S.x - r.x, S.y - r.y, S.z - r.z) < 21) { scene.remove(rings[goal]); goal++; snd.coin(); snd.sparkle(); if (mode === 'rings' && goal === rings.length) { mode = 'end'; const b = store.get('sky.rings', 9999), t = Math.round(clock); if (t < b) store.set('sky.rings', t); snd.win(); confetti(); modal({ title: 'All 10 rings!', stars: 3, text: `${t} seconds. ${t < b ? 'Your fastest yet!' : `Your fastest is ${b}.`}`, buttons: [['Go again', () => start('rings')], ['Fly to the islands', () => start('free'), 'alt']] }); } } else if (mode === 'land') { const [, a] = local(PORTS[0], S.x, S.z), [, b] = local(PORTS[0], r.x, r.z); if (a < b - 15) goal++; } }
+  if (rings.length && goal < rings.length) { const r = rings[goal].position; if (Math.hypot(S.x - r.x, S.y - r.y, S.z - r.z) < 21) { scene.remove(rings[goal]); goal++; snd.coin(); snd.sparkle(); if (mode === 'rings' && goal === rings.length) { mode = 'end'; const b = store.get('sky.rings', 9999), t = Math.round(clock); if (t < b) store.set('sky.rings', t); snd.win(); confetti(); modal({ title: 'All 10 rings!', stars: 3, text: `${t} seconds. ${t < b ? 'Your fastest yet!' : `Your fastest is ${b}.`}`, buttons: [['Go again', () => start('rings')], ['Fly to the islands', () => start('free'), 'alt']] }); } } else if (mode === 'carrier') { const [, sz] = inStrip(...toShip(S.x, S.z)); if (sz < RINGZ[goal] - 15) goal++; } else if (mode === 'land') { const [, a] = local(PORTS[0], S.x, S.z), [, b] = local(PORTS[0], r.x, r.z); if (a < b - 15) goal++; } }
 }
 
 /* ---------- cockpit controls ---------- */
 const thr = el('div', { id: 'thr', role: 'slider', 'aria-label': 'Throttle', 'aria-valuemin': 0, 'aria-valuemax': 100, html: '<span>FAST</span><div class="slot"><i></i></div><div class="knob"></div><span>STOP</span>' });
 const yk = el('div', { id: 'yoke', 'aria-label': 'Yoke, drag to steer', html: `<svg viewBox="0 0 100 100"><g fill="none" stroke-linecap="round"><path d="M50 60v36" stroke="#8b93aa" stroke-width="9"/><path d="M14 24v26q0 16 16 16h40q16 0 16-16V24" stroke="#10172c" stroke-width="15"/><path d="M14 24v26q0 16 16 16h40q16 0 16-16V24" stroke="#3b4666" stroke-width="8"/></g><rect x="35" y="54" width="30" height="22" rx="7" fill="#ffc93c"/><circle cx="14" cy="25" r="5" fill="#ff5a5f"/><circle cx="86" cy="25" r="5" fill="#ff5a5f"/></svg>` });
-const lamps = '<span class="lamps"><i></i><i></i><i></i></span>', gb = el('button', { html: 'GEAR' + lamps, onclick: gear }), fb = el('button', { html: 'FLAPS' + lamps.replace('<i></i>', ''), onclick: flaps });
-document.body.append(thr, yk, el('div', { class: 'sys' }, fb, gb));
+const lamps = '<span class="lamps"><i></i><i></i><i></i></span>', gb = el('button', { html: 'GEAR' + lamps, onclick: gear }), fb = el('button', { html: '', onclick: flaps }), hb = el('button', { html: 'HOOK' + '<span class="lamps"><i></i></span>', onclick: hook });
+function hook() { S.hook = !S.hook; tone(S.hook ? 260 : 330, .3, { type: 'square', to: S.hook ? 330 : 260, vol: .07 }); syncUI(); }
+function syncSys() { fb.innerHTML = (PLANES[type].hover ? 'HOVER' : 'FLAPS') + lamps.replace('<i></i>', ''); hb.hidden = !(PLANES[type].jet || mode === 'carrier' || mode === 'launch'); }
+document.body.append(thr, yk, el('div', { class: 'sys' }, hb, fb, gb));
 const dials = el('div', { class: 'dials', html: '<div class="dial"><small>Speed</small><b></b></div><div class="dial"><small>Height</small><b></b></div>' }), goalE = el('div', { class: 'goal', html: '<svg viewBox="0 0 40 40"><path d="M20 3 33 34 20 26 7 34z" fill="#ffd23f" stroke="#26304a" stroke-width="3" stroke-linejoin="round"/></svg><span></span>' }); document.body.append(dials, goalE);
 bar(gap(), iconBtn('camera', 'Change view', () => { view = (view + 1) % 3; }), iconBtn('grid', 'Choose a flight', menu));
 function gear() { if (S.ground && !S.belly) { snd.no(); return toast('Wheels stay down on the ground!'); } S.gear = !S.gear; tone(S.gear ? 130 : 190, 1.1, { type: 'sawtooth', to: S.gear ? 190 : 130, vol: .08 }); syncUI(); }
-function flaps() { S.flaps = !S.flaps; tone(200, .7, { type: 'sawtooth', to: 240, vol: .06 }); syncUI(); }
-function syncUI() { const k = $('.knob', thr), s = $('.slot', thr); const h = s.clientHeight; k.style.bottom = 30 + h * S.thr + 'px'; s.firstChild.style.height = S.thr * 100 + '%'; thr.setAttribute('aria-valuenow', Math.round(S.thr * 100)); gb.setAttribute('aria-pressed', String(S.gear)); fb.setAttribute('aria-pressed', String(S.flaps)); }
+function flaps() { S.flaps = !S.flaps; if (PLANES[type].hover && S.flaps && !S.ground) { toast('Hover mode! Throttle goes up and down. Push the yoke up to move', 3800); S.thr = .5; } tone(200, .7, { type: 'sawtooth', to: 240, vol: .06 }); syncUI(); }
+function syncUI() { const k = $('.knob', thr), s = $('.slot', thr); const h = s.clientHeight; k.style.bottom = 30 + h * S.thr + 'px'; s.firstChild.style.height = S.thr * 100 + '%'; thr.setAttribute('aria-valuenow', Math.round(S.thr * 100)); gb.setAttribute('aria-pressed', String(S.gear)); fb.setAttribute('aria-pressed', String(S.flaps)); hb.setAttribute('aria-pressed', String(S.hook)); }
 const setT = e => { const r = $('.slot', thr).getBoundingClientRect(); S.thr = clamp((r.bottom - e.clientY) / r.height, 0, 1); if (S.thr > .95) S.thr = 1; if (S.thr < .06) S.thr = 0; syncUI(); };
 thr.onpointerdown = e => { thr.setPointerCapture(e.pointerId); setT(e); }; thr.onpointermove = e => thr.hasPointerCapture(e.pointerId) && setT(e);
 function yokeOn(n, floating) { let id = null, ox, oy; n.addEventListener('pointerdown', e => { if (id !== null) return; id = e.pointerId; n.setPointerCapture(id); const r = yk.getBoundingClientRect(); ox = floating ? e.clientX : r.left + r.width / 2; oy = floating ? e.clientY : r.top + r.height / 2; mv(e); }); const mv = e => { if (e.pointerId !== id) return; yoke.x = clamp((e.clientX - ox) / 62, -1, 1); yoke.y = clamp((e.clientY - oy) / 62, -1, 1); }; n.addEventListener('pointermove', mv); for (const t of ['pointerup', 'pointercancel']) n.addEventListener(t, e => { if (e.pointerId === id) { id = null; yoke.x = yoke.y = 0; } }); }
 yokeOn(yk, false); yokeOn(cv, true);
-const keys = {}; addEventListener('keydown', e => { const k = e.key.toLowerCase(); if (k.startsWith('arrow')) e.preventDefault(); if (!e.repeat && mode !== 'menu') { if (k === 'g') gear(); if (k === 'f') flaps(); if (k === 'c') view = (view + 1) % 3; } keys[k] = 1; }); addEventListener('keyup', e => keys[e.key.toLowerCase()] = 0); addEventListener('blur', () => { for (const k in keys) keys[k] = 0; });
+const keys = {}; addEventListener('keydown', e => { const k = e.key.toLowerCase(); if (k.startsWith('arrow')) e.preventDefault(); if (!e.repeat && mode !== 'menu') { if (k === 'g') gear(); if (k === 'f') flaps(); if (k === 'h' && !hb.hidden) hook(); if (k === 'c') view = (view + 1) % 3; } keys[k] = 1; }); addEventListener('keyup', e => keys[e.key.toLowerCase()] = 0); addEventListener('blur', () => { for (const k in keys) keys[k] = 0; });
 
-let eng; function engine(on) { const a = audio._a; if (!a) return; if (!eng) { const o = a.ac.createOscillator(), o2 = a.ac.createOscillator(), f = a.ac.createBiquadFilter(), g = a.ac.createGain(); o.type = 'sawtooth'; o2.type = 'square'; f.type = 'lowpass'; g.gain.value = 0; o.connect(f); o2.connect(f); f.connect(g).connect(a.master); o.start(); o2.start(); eng = { o, o2, f, g }; } const b = (type === 'Jet' ? 90 : 42) + S.thr * 45 + S.v * .3, t = a.ac.currentTime; eng.o.frequency.setTargetAtTime(b, t, .1); eng.o2.frequency.setTargetAtTime(b * 1.51, t, .1); eng.f.frequency.setTargetAtTime(220 + S.thr * 520, t, .1); eng.g.gain.setTargetAtTime(on ? .05 + S.thr * .07 : 0, t, .15); }
+let eng; function engine(on) { const a = audio._a; if (!a) return; if (!eng) { const o = a.ac.createOscillator(), o2 = a.ac.createOscillator(), f = a.ac.createBiquadFilter(), g = a.ac.createGain(); o.type = 'sawtooth'; o2.type = 'square'; f.type = 'lowpass'; g.gain.value = 0; o.connect(f); o2.connect(f); f.connect(g).connect(a.master); o.start(); o2.start(); eng = { o, o2, f, g }; } const b = (type === 'Propeller' ? 42 : 90) + S.thr * 45 + S.v * .3, t = a.ac.currentTime; eng.o.frequency.setTargetAtTime(b, t, .1); eng.o2.frequency.setTargetAtTime(b * 1.51, t, .1); eng.f.frequency.setTargetAtTime(220 + S.thr * 520, t, .1); eng.g.gain.setTargetAtTime(on ? .05 + S.thr * .07 : 0, t, .15); }
 addEventListener('pointerdown', () => { audio._a = audio(); }); addEventListener('keydown', () => { audio._a = audio(); });
 
-const look = new T.Vector3(), want = new T.Vector3(), off = new T.Vector3(), up = new T.Vector3(); let hud = 0, snap = true;
+const look = new T.Vector3(), want = new T.Vector3(), off = new T.Vector3(), up = new T.Vector3(); let hud = 0, snap = true, deckY = DECK; const skyA = new T.Color(SKY), skyB = new T.Color('#060a1c'), stars = new T.InstancedMesh(new T.SphereGeometry(7, 5, 4), new T.MeshBasicMaterial({ color: '#fff', fog: false, transparent: true }), 260); { for (let i = 0; i < 260; i++) { const a = rnd(6.283), e = Math.asin(rnd(.02, 1)); d.position.set(Math.cos(a) * Math.cos(e) * 6000, Math.sin(e) * 6000, Math.sin(a) * Math.cos(e) * 6000); d.rotation.set(0, 0, 0); d.scale.setScalar(rnd(.5, 1.500)); d.updateMatrix(); stars.setMatrixAt(i, d.matrix); } stars.frustumCulled = false; scene.add(stars); }
 function draw(dt, t) {
+  deckY = DECK + Math.sin(t * .6) * .5; ship.g.position.set(ship.x, deckY - DECK, ship.z); ship.g.rotation.set(Math.sin(t * .5) * .003, ship.a, Math.sin(t * .4) * .006); ship.wake.visible = ship.v > 0;
+  { const h = mode === 'menu' ? 0 : clamp((S.y - 600) / 1500, 0, 1); scene.background.copy(skyA).lerp(skyB, h); scene.fog.color.copy(scene.background).lerp(skyA, h * .35); scene.fog.near = 900 + h * 2500; scene.fog.far = 3300 + h * 6500; stars.visible = h > .3; stars.material.opacity = clamp((h - .3) * 2, 0, 1); }
   if (mode === 'menu') { demo += dt * .12; S.x = Math.cos(demo) * 620; S.z = Math.sin(demo) * 620; S.y = 130; S.yaw = -demo + Math.PI; S.roll = .25; S.roll *= -1; S.pitch = 0; S.gearT = 0; S.thr = .8; }
   plane.position.set(S.x, S.y, S.z); plane.rotation.set(S.pitch, S.yaw, -S.roll); prop.rotation.z += dt * (6 + S.thr * 34 + S.v * .2); gearM.scale.y = Math.max(.02, S.gearT); gearM.visible = S.gearT > .04; flapM.rotation.x = S.flapT * .7;
+  { const sw = clamp((S.v - 48) / 42, 0, 1) * .85; wings.forEach((w, i) => w.rotation.y = (i ? -1 : 1) * (.22 + sw)); const hot = S.hovT < .3 && !(S.wait > 0) ? S.cat === 2 ? 1 : clamp((S.thr - .82) / .18, 0, 1) : 0; flames.forEach(f => { f.visible = hot > .02; f.scale.set(1, 1, hot * (1 + Math.sin(t * 50) * .15) * (PLANES[type].big ? 1.900 : 1)); }); hookM.rotation.x = S.hookT * .62; hookM.visible = S.hookT > .03; }
   if (S.wait > 0) plane.rotation.z += Math.sin(t * 30) * .1;
-  const gh = Math.max(portAt(S.x, S.z, 60, 70) ? FLAT + .4 : H(S.x, S.z), .4); blob.position.set(S.x, gh + .4, S.z); blob.scale.setScalar(clamp(.8 - (S.y - gh) / 300, .3, 1)); blob.material.opacity = clamp(.4 - (S.y - gh) / 500, .06, .4);
-  const m = mode === 'menu' ? 0 : view, cockpit = m === 2; model.visible = !cockpit; if (cockpit) gearM.visible = flapM.visible = false; else flapM.visible = true;
-  if (cockpit) { off.set(0, 1.7, -1).applyEuler(plane.rotation).add(plane.position); cam.position.copy(off); cam.rotation.order = 'YXZ'; cam.rotation.copy(plane.rotation); }
-  else { const D = m === 1 ? 42 : 21; off.set(0, m === 1 ? 14 : 6.5, D).applyAxisAngle(up.set(0, 1, 0), S.yaw); want.copy(plane.position).add(off); want.y -= Math.sin(S.pitch) * D * .55; want.y = Math.max(want.y, Math.max(H(want.x, want.z), 0) + 3); if (snap || cam.position.distanceTo(want) > 150) cam.position.copy(want); else cam.position.lerp(want, 1 - Math.exp(-dt * 6)); snap = false; look.set(-Math.sin(S.yaw) * 14, 2 + Math.sin(S.pitch) * 12 - (cam.aspect < 1 ? 5 : 1.500), -Math.cos(S.yaw) * 14).add(plane.position); cam.up.set(0, 1, 0); cam.lookAt(look); cam.rotateZ(-S.roll * .16); }
+  const gh = Math.max(onHull(...toShip(S.x, S.z)) && S.y > DECK - 2 ? deckY - .2 : portAt(S.x, S.z, 60, 70) ? FLAT + .4 : H(S.x, S.z), .4); blob.position.set(S.x, gh + .4, S.z); blob.scale.setScalar(clamp(.8 - (S.y - gh) / 300, .3, 1)); blob.material.opacity = clamp(.4 - (S.y - gh) / 500, .06, .4);
+  const m = mode === 'menu' ? 0 : view, cockpit = m === 2; model.visible = !cockpit; if (cockpit) { gearM.visible = flapM.visible = hookM.visible = false; [...wings, ...flames].forEach(w => w.visible = false); } else wings.forEach(w => w.visible = true); if (cockpit); else flapM.visible = true;
+  if (cockpit) { off.set(0, 1.7, PLANES[type].jet ? -3 : -1).applyEuler(plane.rotation).add(plane.position); cam.position.copy(off); cam.rotation.order = 'YXZ'; cam.rotation.copy(plane.rotation); }
+  else { const D = m === 1 ? 42 : PLANES[type].big ? 27 : 21; off.set(0, m === 1 ? 14 : 6.5, D).applyAxisAngle(up.set(0, 1, 0), S.yaw); want.copy(plane.position).add(off); want.y -= Math.sin(S.pitch) * D * .55; want.y = Math.max(want.y, Math.max(H(want.x, want.z), 0) + 3); if (snap || cam.position.distanceTo(want) > 150) cam.position.copy(want); else cam.position.lerp(want, 1 - Math.exp(-dt * (PLANES[type].jet ? 9 : 6))); snap = false; look.set(-Math.sin(S.yaw) * 14, 2 + Math.sin(S.pitch) * 12 - (cam.aspect < 1 ? 5 : 1.500), -Math.cos(S.yaw) * 14).add(plane.position); cam.up.set(0, 1, 0); cam.lookAt(look); cam.rotateZ(-S.roll * .16); }
   rings.forEach((r, i) => { r.material = i === goal ? ringOn : ringOff; r.rotation.z += dt; });
   R.render(scene, cam); engine(mode !== 'menu' && mode !== 'end' && !(S.wait > 0));
   const show = mode !== 'menu'; for (const n of [dials, goalE, thr, yk, $('.sys')]) n.hidden = !show;
   const jx = keys.arrowleft ? -1 : keys.arrowright ? 1 : yoke.x, jy = keys.arrowup ? -1 : keys.arrowdown ? 1 : yoke.y; yk.firstChild.style.transform = `translateY(${jy * 20}px) rotate(${jx * 48}deg) scale(${1 + jy * .1})`;
   if (show && (hud -= dt) < 0) {
-    hud = .1; const [a, b] = dials.children, st = PLANES[type].stall * (1 - .28 * S.flapT), alt = Math.max(0, S.y - gh - 1.500); a.lastChild.textContent = Math.round(S.v * 2) + ' kt'; b.lastChild.textContent = Math.round(alt * 3.300 / 10) * 10 + ' ft';
-    a.className = 'dial ' + (S.ground ? (S.v > st ? 'ok' : '') : S.v < st * 1.12 ? 'low' : 'ok'); if (!S.ground && S.v < st * 1.03 && !hintT && !(S.wait > 0) && alt > 8 && S.thr < .5) { toast('Too slow! More throttle!'); hintT = 5; }
-    gb.classList.toggle('warn', !S.gear && !S.ground && alt < 60 && !!portAt(S.x, S.z, 100, 700) && S.pitch < .05); gb.classList.toggle('move', S.gearT > 0 && S.gearT < 1);
-    const r = rings[goal], tg = r ? r.position : mode === 'rings' ? null : PORTS[mode === 'free' ? goal : 0]; goalE.hidden = !tg || mode === 'end'; if (tg) { const w = Math.atan2(S.x - tg.x, S.z - tg.z) - S.yaw; goalE.firstChild.style.transform = `rotate(${-w}rad)`; goalE.lastChild.textContent = r ? `Ring ${goal + 1} of ${rings.length}` : tg.name; }
+    hud = .1; const [a, b] = dials.children, st = PLANES[type].stall * (1 - .28 * S.flapT * (PLANES[type].hover ? 0 : 1)) * (1 - S.hovT), alt = Math.max(0, S.y - gh - 1.500); a.lastChild.textContent = (PLANES[type].big && S.v > 76 ? 'Mach ' + (S.v / 73).toFixed(1) : Math.round(S.v * (PLANES[type].kt || 2)) + ' kt'); b.lastChild.textContent = (Math.round(alt * (3.300 + (PLANES[type].big ? Math.min(1, alt / 2600) * 29.500 : 0)) / 10) * 10).toLocaleString('en-GB') + ' ft'; if (PLANES[type].big && S.y > 2300 && !hints.space) { hints.space = 1; toast('The edge of space! Look at the stars', 3500); snd.sparkle(); }
+    { const [a, b2] = toShip(S.x, S.z), [sx, sz] = inStrip(a, b2), near = !S.ground && sz > 60 && sz < 1300 && Math.abs(sx) < 60 + sz * .3 && Math.cos(S.yaw - ship.a - STRIP) > .6 && S.y < 320 && mode !== 'end'; ballE.hidden = !near; if (near) { const e = clamp((S.y - (DECK + 3 + (sz - 45) * .105)) / (6 + sz * .05), -1, 1); ballE.firstChild.style.top = 50 - e * 38 + '%'; ballE.className = e < -.55 ? 'low' : Math.abs(e) < .3 ? 'ok' : ''; } hb.classList.toggle('warn', near && sz < 900 && !S.hook && !S.hovT); }
+    a.className = 'dial ' + (S.ground ? (S.v > st ? 'ok' : '') : S.v < st * 1.12 ? 'low' : 'ok'); if (!S.ground && S.v < st * 1.03 && !hintT && !(S.wait > 0) && alt > 8 && S.thr < .5 && !S.hovT) { toast('Too slow! More throttle!'); hintT = 5; }
+    gb.classList.toggle('warn', !S.gear && !S.ground && alt < 60 && (!!portAt(S.x, S.z, 100, 700) || !ballE.hidden || S.hovT > .5) && S.pitch < .05 || !S.gear && !ballE.hidden); gb.classList.toggle('move', S.gearT > 0 && S.gearT < 1);
+    const r = rings[goal], tg = r ? r.position : mode === 'rings' ? null : mode === 'carrier' || mode === 'launch' ? { ...ship, name: 'Ship' } : PORTS[mode === 'free' ? goal : 0]; goalE.hidden = !tg || mode === 'end'; if (tg) { const w = Math.atan2(S.x - tg.x, S.z - tg.z) - S.yaw; goalE.firstChild.style.transform = `rotate(${-w}rad)`; goalE.lastChild.textContent = r ? `Ring ${goal + 1} of ${rings.length}` : tg.name; }
   }
 }
+const ballE = el('div', { id: 'ball', hidden: true, html: '<i></i><b></b>' }); document.body.append(ballE);
 buildPlane(); menu(); loop((dt, t) => { if (!['menu', 'end'].includes(mode) && !$('.veil')) step(dt); draw(dt, t); });
-window.__s = { S, start, step, yoke, get mode() { return mode; }, get rings() { return rings; }, get goal() { return goal; }, H };
+window.__s = { ship, slot, toShip, RINGZ, PLANES, set type(v) { type = v; buildPlane(); }, S, start, step, yoke, get mode() { return mode; }, get rings() { return rings; }, get goal() { return goal; }, H };
