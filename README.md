@@ -23,6 +23,8 @@ Little ad-free games at https://games.luckins.im. Plain HTML, CSS and JavaScript
 
 To run it locally: `python3 -m http.server`, then open http://localhost:8000.
 
+**Tilt controls:** optional in TT Racer, Sky Pilot and Hungry Hole (`shared/tilt.js`).
+
 **Updates:** just push. Installed copies notice the new publish time, refresh their saved files and reload themselves, but never part-way through a game (`shared/update.js`).
 
 **Adding a game:** make a folder with `index.html`, `game.js` and `game.css`, add a tile to `index.html`, add a `shared/thumbs/<name>.webp`, and add the folder name to `GAMES` in `sw.js` (and any extra files to `FILES`) so it works offline.

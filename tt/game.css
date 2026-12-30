@@ -16,3 +16,4 @@ body{background:#8fcdf2}
 @media (max-width:480px){.bar{gap:6px}.chip{padding:4px 10px;font-size:17px}}
 @media (max-width:480px) and (orientation:portrait){.spd{bottom:calc(142px + var(--sab))}}
 @media (max-height:480px){.prog{top:calc(28px + var(--sat));width:26vw}.warn{top:calc(48px + var(--sat));width:60px;height:60px}.toast{top:calc(112px + var(--sat))}}
+.tilting #bars{display:none}

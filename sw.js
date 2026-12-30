@@ -2,7 +2,7 @@
 // Online: always fetches the newest version (falls back to the saved copy if the network is slow or gone).
 const CACHE = 'games-v1';
 const GAMES = ['hole', 'sky', 'salon', 'colouring', 'world', 'words', 'bubbles', 'sort', 'fruit', 'driver', 'pizza', 'tower', 'runner', 'tt'];
-const FILES = ['./', 'manifest.webmanifest', 'shared/ui.css', 'shared/ui.js', 'shared/update.js', 'shared/geo.js', 'shared/three.module.min.js', 'shared/grandstander.woff2', 'shared/icon-180.png', 'shared/icon-192.png', 'shared/icon-512.png',
+const FILES = ['./', 'manifest.webmanifest', 'shared/ui.css', 'shared/ui.js', 'shared/update.js', 'shared/tilt.js', 'shared/geo.js', 'shared/three.module.min.js', 'shared/grandstander.woff2', 'shared/icon-180.png', 'shared/icon-192.png', 'shared/icon-512.png',
   'colouring/pages.js', 'sky/jets.js', 'world/people.js', 'world/scenes.js', 'runner/models.js', 'tt/course.js', 'tt/bikes.js', ...GAMES.flatMap(g => [`${g}/`, `${g}/game.js`, `${g}/game.css`, `shared/thumbs/${g}.webp`])];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('games-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));

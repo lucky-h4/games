@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { build, box, cyl, ball, cone, ico } from '../shared/geo.js';
+import { tilt, startTilt, tiltChoice } from '../shared/tilt.js';
 import { $, el, bar, gap, iconBtn, modal, snd, rnd, pick, clamp, lerp, loop, confetti, store, toast } from '../shared/ui.js';
 
 const HALF = 104, PITCH = 26, ROAD = 8, MAXH = 5, W = '#ffffff';
@@ -98,16 +99,17 @@ function mk(name, col, x, z, bot) {
 const B = bar(el('div', { class: 'chip', id: 'time' }), gap(), iconBtn('restart', 'Start again', menu));
 const board = el('ul', { class: 'board' }), grow = el('div', { class: 'grow', html: '<i></i>' }); document.body.append(board, grow);
 function start(m) {
+  startTilt('hole');
   mode = m; holes.forEach(h => { scene.remove(h.g); h.tag.remove(); }); city();
   holes = [me = mk('You', SKINS[skin], 0, 0, false)];
   if (m === 'race') { const cs = SKINS.filter((_, i) => i !== skin); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([x, z], i) => holes.push(mk(BOTS[i], cs[i], x * PITCH * 2, z * PITCH * 2, true))); }
   board.hidden = m !== 'race'; $('#time').hidden = grow.hidden = false; left = 120; state = 'play'; chain = 0; stick = null; joy.hidden = true;
-  toast('Drag to move. Eat small things first!', 2600);
+  toast(`${tilt.on ? 'Tip' : 'Drag'} to move. Eat small things first!`, 2600);
 }
 function menu() {
   state = 'menu'; $('.veil')?.remove();
   const sw = el('div', { class: 'sw' }); SKINS.forEach((c, i) => sw.append(el('button', { style: `background:${c}`, 'aria-label': 'Hole colour ' + (i + 1), 'aria-pressed': String(i === skin), onclick: e => { skin = i; store.set('hole.skin', i); snd.tap(); [...sw.children].forEach(b => b.setAttribute('aria-pressed', String(b === e.currentTarget))); } })));
-  modal({ title: 'Hungry Hole', text: 'Swallow the town! The more you eat, the bigger you get.', body: sw, buttons: [['Race the others', () => start('race')], ['Eat it all, no clock', () => start('free'), 'alt']] });
+  modal({ title: 'Hungry Hole', text: 'Swallow the town! The more you eat, the bigger you get.', body: el('div', {}, sw, tiltChoice('hole', 'Drag to move', 'Hold it nearly flat and tip it to roll the hole about') ?? ''), buttons: [['Race the others', () => start('race')], ['Eat it all, no clock', () => start('free'), 'alt']] });
 }
 function finish() {
   state = 'end'; if (mode === 'race') {
@@ -141,7 +143,7 @@ function step(dt) {
     if (h.dead) { h.dead -= dt; if (h.dead <= 0) { h.dead = 0; h.x = pick([-3, -1, 1, 3]) * PITCH; h.z = pick([-3, -1, 1, 3]) * PITCH; h.r = .1; } continue; }
     let ix = 0, iz = 0;
     if (h.bot) { h.think -= dt; if (h.think <= 0 || Math.hypot(h.tx - h.x, h.tz - h.z) < .4) { h.think = rnd(.7, 1.6); botThink(h); } const dx = h.tx - h.x, dz = h.tz - h.z, l = Math.hypot(dx, dz) || 1; ix = dx / l * .62; iz = dz / l * .62; }
-    else { if (stick) { ix = stick.dx; iz = stick.dy; } ix += (keys.arrowright || keys.d ? 1 : 0) - (keys.arrowleft || keys.a ? 1 : 0); iz += (keys.arrowdown || keys.s ? 1 : 0) - (keys.arrowup || keys.w ? 1 : 0); const l = Math.hypot(ix, iz); if (l > 1) { ix /= l; iz /= l; } }
+    else { if (stick) { ix = stick.dx; iz = stick.dy; } else if (tilt.on) { ix = tilt.x * 1.3; iz = tilt.y * 1.3; } ix += (keys.arrowright || keys.d ? 1 : 0) - (keys.arrowleft || keys.a ? 1 : 0); iz += (keys.arrowdown || keys.s ? 1 : 0) - (keys.arrowup || keys.w ? 1 : 0); const l = Math.hypot(ix, iz); if (l > 1) { ix /= l; iz /= l; } }
     const sp = 9 + h.r * 1.1, k = 1 - Math.exp(-dt * 9); h.vx = lerp(h.vx, ix * sp, k); h.vz = lerp(h.vz, iz * sp, k);
     h.x = clamp(h.x + h.vx * dt, -HALF - 3, HALF + 3); h.z = clamp(h.z + h.vz * dt, -HALF - 3, HALF + 3);
     h.r = lerp(h.r, radius(h.pts), 1 - Math.exp(-dt * 5));

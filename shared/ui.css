@@ -32,3 +32,4 @@ button:focus-visible,a:focus-visible{outline:4px solid #1668e3;outline-offset:3p
 @keyframes pop{from{scale:.6;opacity:0}}
 @media (max-height:480px){.card{padding:16px 20px 20px;max-width:620px}.card .row{flex-direction:row;flex-wrap:wrap;justify-content:center;margin-top:10px}.card h2{font-size:26px}.card p{margin-bottom:8px;font-size:16px}.stars svg{width:44px;height:44px}}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important}}
+.tiltrow{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}.tiltrow button{min-height:46px;padding:4px 14px;border-radius:14px;background:#ece8dc;font-size:16px}.tiltrow button[aria-pressed=true]{background:var(--ink);color:#fff}
