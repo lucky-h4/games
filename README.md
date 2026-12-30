@@ -16,6 +16,7 @@ Little ad-free games at https://games.luckins.im. Plain HTML, CSS and JavaScript
 | `driver/` | Hill Driver: four vehicles, four places, upgrades |
 | `pizza/` | Pizza Shop: roll, top, bake and slice to order |
 | `runner/` | Island Runner: an endless run around the south of the Isle of Man. Names typed for the runners stay on the device |
+| `tt/` | TT Racer: a pocket Mountain Course, five bikes, tuning, weather, race or time trial against your ghost |
 | `tower/` | Airport Tower: draw lines to land planes safely |
 
 `shared/` holds the common top bar, sounds, saves and pop-ups. Progress is saved in the browser on each device.

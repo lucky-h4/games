@@ -26,6 +26,9 @@ h1{font-size:clamp(34px,6.500vw,60px);font-weight:900;line-height:1;margin:14px 
 @media (hover:hover){.shelf a:hover{transform:translateY(-4px) rotate(-.6deg);box-shadow:0 11px 0 #d6a51a}}
 @media (min-width:760px){.shelf{grid-template-columns:repeat(4,1fr);gap:20px}.shelf b{font-size:clamp(18px,2.200vw,25px)}}
 @media (min-width:620px) and (max-height:480px){.shelf{grid-template-columns:repeat(4,1fr);gap:12px}h1{font-size:30px;margin:4px 0 12px}.shelf b{font-size:17px;padding:9px 0 7px}.awning{height:calc(40px + var(--sat))}}
+@media (min-width:620px) and (max-width:899px){.shelf{grid-template-columns:repeat(8,1fr)}.shelf li{grid-column:span 2}.shelf li:nth-child(4n+1):nth-last-child(2){grid-column:3/span 2}}
+@media (min-width:900px){main{max-width:1560px}.shelf{grid-template-columns:repeat(7,1fr);gap:16px}.shelf a{border-radius:22px;padding:7px 7px 0}.shelf img{border-radius:16px;aspect-ratio:3/4}.shelf b{font-size:clamp(15px,1.600vw,23px);padding:11px 0 9px;white-space:nowrap;letter-spacing:-.02em}}
+@media (min-width:900px) and (max-height:560px){.shelf img{aspect-ratio:1}}
 .get{display:flex;flex-direction:column;align-items:center;gap:8px;margin:30px 0 0;text-align:center;font-size:17px}
 </style>
 </head>
@@ -35,6 +38,7 @@ h1{font-size:clamp(34px,6.500vw,60px);font-weight:900;line-height:1;margin:14px 
 <h1>What shall we play?</h1>
 <ul class="shelf">
 <li><a href="runner/"><img src="shared/thumbs/runner.webp" alt="" width="640" height="480"><b>Island Runner</b></a></li>
+<li><a href="tt/"><img src="shared/thumbs/tt.webp" alt="" width="640" height="480"><b>TT Racer</b></a></li>
 <li><a href="hole/"><img src="shared/thumbs/hole.webp" alt="" width="640" height="480"><b>Hungry Hole</b></a></li>
 <li><a href="sky/"><img src="shared/thumbs/sky.webp" alt="" width="640" height="480"><b>Sky Pilot</b></a></li>
 <li><a href="world/"><img src="shared/thumbs/world.webp" alt="" width="640" height="480"><b>Little World</b></a></li>
