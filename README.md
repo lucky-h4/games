@@ -1,6 +1,6 @@
 # Games Shop
 
-Eight little ad-free games at https://games.luckins.im. Plain HTML, CSS and JavaScript: no build step, no trackers, nothing loaded from other sites.
+Little ad-free games at https://games.luckins.im. Plain HTML, CSS and JavaScript: no build step, no trackers, nothing loaded from other sites.
 
 | Folder | Game |
 | --- | --- |
@@ -12,6 +12,10 @@ Eight little ad-free games at https://games.luckins.im. Plain HTML, CSS and Java
 | `bubbles/` | Bubble Pop |
 | `words/` | Word Search: nine themes, three levels |
 | `sort/` | Colour Sort |
+| `fruit/` | Fruit Drop: two the same squash into a bigger one |
+| `driver/` | Hill Driver: four vehicles, four places, upgrades |
+| `pizza/` | Pizza Shop: roll, top, bake and slice to order |
+| `tower/` | Airport Tower: draw lines to land planes safely |
 
 `shared/` holds the common top bar, sounds, saves and pop-ups. Progress is saved in the browser on each device.
 
