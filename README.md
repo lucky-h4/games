@@ -15,12 +15,15 @@ Little ad-free games at https://games.luckins.im. Plain HTML, CSS and JavaScript
 | `fruit/` | Fruit Drop: two the same squash into a bigger one |
 | `driver/` | Hill Driver: four vehicles, four places, upgrades |
 | `pizza/` | Pizza Shop: roll, top, bake and slice to order |
+| `runner/` | Island Runner: an endless run around the south of the Isle of Man. Names typed for the runners stay on the device |
 | `tower/` | Airport Tower: draw lines to land planes safely |
 
 `shared/` holds the common top bar, sounds, saves and pop-ups. Progress is saved in the browser on each device.
 
 To run it locally: `python3 -m http.server`, then open http://localhost:8000.
 
-**Adding a game:** make a folder with `index.html`, `game.js` and `game.css`, add a tile to `index.html`, add a `shared/thumbs/<name>.webp`, and add the folder name to `GAMES` in `sw.js` so it works offline.
+**Updates:** just push. Installed copies notice the new publish time, refresh their saved files and reload themselves, but never part-way through a game (`shared/update.js`).
+
+**Adding a game:** make a folder with `index.html`, `game.js` and `game.css`, add a tile to `index.html`, add a `shared/thumbs/<name>.webp`, and add the folder name to `GAMES` in `sw.js` (and any extra files to `FILES`) so it works offline.
 
 Third-party: [three.js](https://threejs.org) (MIT) and the Grandstander font (OFL); licences are in `shared/`.

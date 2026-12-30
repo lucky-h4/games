@@ -125,4 +125,4 @@ export async function savePng(canvas, name) {
 export function loop(fn) { let l = performance.now(); (function f(t) { requestAnimationFrame(f); const dt = Math.min(.05, Math.max(0, (t - l) / 1000)); l = t; if (!document.hidden) fn(dt, t / 1000); })(l); }
 // Stop iOS pinch / double-tap zoom and long-press menus while playing.
 if (document.body.classList.contains('game')) { for (const e of ['gesturestart', 'contextmenu', 'dblclick']) document.addEventListener(e, v => v.preventDefault()); }
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('../sw.js').catch(() => {});
+import './update.js';

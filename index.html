@@ -34,6 +34,7 @@ h1{font-size:clamp(34px,6.500vw,60px);font-weight:900;line-height:1;margin:14px 
 <main>
 <h1>What shall we play?</h1>
 <ul class="shelf">
+<li><a href="runner/"><img src="shared/thumbs/runner.webp" alt="" width="640" height="480"><b>Island Runner</b></a></li>
 <li><a href="hole/"><img src="shared/thumbs/hole.webp" alt="" width="640" height="480"><b>Hungry Hole</b></a></li>
 <li><a href="sky/"><img src="shared/thumbs/sky.webp" alt="" width="640" height="480"><b>Sky Pilot</b></a></li>
 <li><a href="world/"><img src="shared/thumbs/world.webp" alt="" width="640" height="480"><b>Little World</b></a></li>
@@ -50,8 +51,8 @@ h1{font-size:clamp(34px,6.500vw,60px);font-weight:900;line-height:1;margin:14px 
 <div class="get" hidden><button class="btn">Put it on this device</button><span>Then every game works with no internet.</span></div>
 </main>
 <script type="module">
+import './shared/update.js';
 const box = document.querySelector('.get'), btn = box.querySelector('button'), note = box.querySelector('span');
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 navigator.storage?.persist?.().catch(() => {});
 const installed = matchMedia('(display-mode:standalone)').matches || navigator.standalone;
 let ask;
