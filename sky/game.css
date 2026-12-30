@@ -27,3 +27,7 @@ body{background:#7cc6f2}
 .lvl{display:none}.tilting .lvl{display:flex}@media (max-width:480px){.bar{gap:6px}.lvl{padding:4px 10px;font-size:17px}}
 .dial.hot{background:#c96a00}
 @media (max-height:480px){.dials{gap:4px}.dial{min-width:0;padding:4px 9px 2px}.dial b{font-size:17px;white-space:nowrap}.dial small{font-size:12px}}
+.dial.fu i{display:block;height:7px;border-radius:4px;background:#ffffff30;overflow:hidden;margin:1px 0 4px}.dial.fu u{display:block;height:100%;background:#6dff8d}.dial.fu.hot u,.dial.fu.low u{background:#fff}
+#act{position:absolute;z-index:31;right:calc(14px + var(--sar));bottom:calc(206px + var(--sab));min-height:54px;padding:6px 18px;font-size:19px}
+@media (max-height:480px){#act{right:calc(176px + var(--sar));bottom:calc(16px + var(--sab))}.dial.fu i{margin:0 0 2px;height:5px}}
+@media (max-width:480px) and (orientation:portrait){.dials{display:grid;grid-template-columns:auto auto;gap:5px}.dial{min-width:0;padding:5px 9px 3px}.dial b{font-size:18px;white-space:nowrap}.goal{left:70%;width:max-content}}
