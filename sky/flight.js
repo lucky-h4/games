@@ -16,7 +16,7 @@ export const FLY = {
 const f = new T.Vector3(), u = new T.Vector3(), r = new T.Vector3(), q = new T.Quaternion(), e = new T.Euler(), X = new T.Vector3(1, 0, 0), Yv = new T.Vector3(0, 1, 0), Zv = new T.Vector3(0, 0, 1);
 export class Flight {
   constructor() { this.q = new T.Quaternion(); this.live = false; this.reset(); }
-  reset() { this.live = false; this.n = 1; this.p = 0; this.stress = 0; this.loop = 0; this.spin = 0; this.alpha = .04; this.stall = false; this.event = ''; }
+  reset() { this.live = false; this.n = 1; this.p = 0; this.stress = 0; this.fast = 0; this.loop = 0; this.spin = 0; this.alpha = .04; this.stall = false; this.event = ''; }
   take(S) { this.q.setFromEuler(e.set(S.pitch, S.yaw, -S.roll, 'YXZ')); this.live = true; this.n = 1; this.p = 0; this.loop = this.spin = 0; }
   axes() { f.set(0, 0, -1).applyQuaternion(this.q); u.set(0, 1, 0).applyQuaternion(this.q); r.set(1, 0, 0).applyQuaternion(this.q); }
   step(S, P, F, ix, iy, stall, dt) {
@@ -28,7 +28,7 @@ export class Flight {
     const wx = (this.n - u.y) * G / v, wy = r.y * G / v; // pitch rate from lift, and the turn that gravity gives a banked plane
     q.setFromAxisAngle(Zv, -this.p * dt); this.q.multiply(q); q.setFromAxisAngle(X, clamp(wx, -1.300, 1.500) * dt); this.q.multiply(q); q.setFromAxisAngle(Yv, wy * dt); this.q.multiply(q).normalize(); this.axes();
     const push = 8 * F.push, drag = v / P.top * (1 + .16 * S.gearT + .2 * S.flapT); let a = push * (S.thr - drag) - G * f.y - 1.150 * this.n * this.n * (stall / v) ** 2; if (S.thr < .03) a -= 3; S.v = clamp(S.v + a * dt, 8, P.top * 1.450);
-    const over = Math.max(0, Math.abs(this.n) / (this.n < 0 ? Math.abs(F.neg) * 1.050 : F.lim) - 1.040), fast = Math.max(0, S.v / (P.top * 1.200) - 1); this.stress = F.fbw ? 0 : clamp(this.stress + (over > 0 || fast > 0 ? Math.min(.38, over * 1.100 + fast * 3 + .06) : -.35) * dt, 0, 1); if (this.stress >= 1) this.event = 'snap';
+    const over = Math.max(0, Math.abs(this.n) / (this.n < 0 ? Math.abs(F.neg) * 1.050 : F.lim) - 1.040), fast = this.fast = Math.max(0, S.v / (P.top * (P.vne || 1.250)) - 1); this.stress = F.fbw ? 0 : clamp(this.stress + (over > 0 || fast > 0 ? Math.min(.38, over * 1.100 + fast * 3 + .06) : -.35) * dt, 0, 1); if (this.stress >= 1) this.event = 'snap';
     this.loop = Math.abs(wx) > .12 && Math.abs(this.p) < 1.200 ? this.loop + wx * dt : this.loop * Math.exp(-dt * 2); this.spin = Math.abs(this.p) > .55 ? this.spin + this.p * dt : 0; if (Math.abs(this.loop) > 6.100) { this.event = 'loop'; this.loop = 0; } if (Math.abs(this.spin) > 6.150) { this.event = 'roll'; this.spin = 0; }
     this.alpha = lerp(this.alpha, clamp(.02 + .2 * this.n / aero, -.12, .26), 1 - Math.exp(-dt * 6)); this.out(S);
   }
@@ -41,3 +41,7 @@ export class Chase {
   snap(fl) { fl.axes(); this.f.copy(f); this.up.set(0, 1, 0); }
   step(fl, dt) { fl.axes(); this.f.lerp(f, 1 - Math.exp(-dt * 5)).normalize(); const flat = 1 - this.f.y ** 2; this.up.addScaledVector(Yv, dt * 1.500 * flat * flat).addScaledVector(u, dt * (Math.abs(fl.p) < .5 ? .5 : .05)); this.up.addScaledVector(this.f, -this.up.dot(this.f)); if (this.up.lengthSq() < .01) this.up.copy(u); this.up.normalize(); }
 }
+/* thin air up high means less drag, so jets go faster there. Sound is slower in the cold, too. */
+export const high = (P, y) => clamp(y / (P.ceil || 420), 0, 1);
+export const topAt = (P, y) => P.top * lerp(P.low || 1, P.up || 1, high(P, y));
+export const mach = (P, v, y) => v * (P.kt || 2) / 661 * (1 + .15 * high(P, y));
