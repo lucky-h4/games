@@ -79,6 +79,7 @@ const I = {
   bag: '<path d="M5 8.500h14l1 11.500H4zM8.500 11V7.500a3.500 3.500 0 0 1 7 0V11"/>',
   map: '<path d="m3.500 6.500 5.500-2 6 2 5.500-2v13l-5.500 2-6-2-5.500 2zM9 4.500v13M15 6.500v13"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
+  zoom: '<circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5M10.5 8v5M8 10.500h5"/>',
 };
 export const icon = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
 export const iconBtn = (n, label, fn) => el('button', { class: 'ib', 'aria-label': label, title: label, html: icon(n), onclick: () => { snd.tap(); fn(); } });

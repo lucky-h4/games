@@ -6,7 +6,7 @@ Little ad-free games at https://games.luckins.im. Plain HTML, CSS and JavaScript
 | --- | --- |
 | `hole/` | Hungry Hole: swallow the town, race four rivals or play with no clock |
 | `sky/` | Sky Pilot: throttle, yoke, flaps and landing gear; three airports, star rings, landing practice, fuel, a fuel truck and mid-air refuelling, fighter jets and a smoke-trailing Red Arrow with a real G and stall model (`sky/flight.js`) or easy flying, Mach numbers and sonic booms, and landing on a moving aircraft carrier |
-| `world/` | Little World: a pretend-play dolls' house with five places |
+| `world/` | Little World: a pretend-play dolls' house with twelve places. `draw.js` drawing helpers, `people.js` characters (also used by the pizza shop), `things.js` every object, `kit.js` furniture, `scenes.js` the places, `map.js` the town map |
 | `salon/` | Animal Salon: wash, make up and dress six animals |
 | `colouring/` | Colouring Book: ten pages, fill or brush |
 | `bubbles/` | Bubble Pop |
