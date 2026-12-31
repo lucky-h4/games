@@ -1,10 +1,18 @@
 // Tiny SVG drawing helpers. Everything in Little World is drawn with these: flat shapes, soft shading, no outlines.
-export const R = (x, y, w, h, f, r = 0, a = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}" ${a}/>`;
-export const C = (x, y, r, f, a = '') => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${a}/>`;
-export const E = (x, y, a, b, f, z = '') => `<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="${f}" ${z}/>`;
-export const P = (d, f, a = '') => `<path d="${d}" fill="${f}" ${a}/>`;
-export const L = (d, c, w = 5, a = '') => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${a}/>`;
-export const W = (x, y, s, t, f = '#fff', a = '') => `<text x="${x}" y="${y}" font-size="${s}" font-weight="800" fill="${f}" text-anchor="middle" font-family="Grandstander,sans-serif" ${a}>${t}</text>`;
+/* A "pen" gives every solid shape a thin line in a darker shade of itself. U() draws a bold line round a whole group. */
+let PEN = 0; export const withPen = (w, fn) => { const o = PEN; PEN = w; try { return fn(); } finally { PEN = o; } };
+const HUE = {}, hue = f => HUE[f] ||= (() => { const m = mix(f, '#5a2436', .46), v = [1, 3, 5].reduce((s, i) => s + parseInt(m.slice(i, i + 2), 16), 0); return v < 190 ? mix(f, '#0d060c', .45) : m; })();
+const ln = (f, big, a) => PEN && big && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(f) && !/stroke|opacity/.test(a) ? ` stroke="${hue(f)}" stroke-width="${PEN}" stroke-linejoin="round"` : '';
+export const INK = '#21161d';
+export const U = (s, c = INK, w = 4) => `<g stroke="${c}" stroke-width="${2 * w}" stroke-linejoin="round" stroke-linecap="round">${s.replace(/<(rect|circle|ellipse|path)[^>]*fill="(#[0-9a-fA-F]{8}|#[0-9a-fA-F]{4}|url\(#gl[^"]*)"[^>]*\/>/g, '').replace(/ stroke="[^"]*" stroke-width="([\d.]+)"/g, (_, n) => ` stroke="${c}" stroke-width="${+n + 2 * w}"`)}</g>${s}`;
+// A finished drawing: thin inner lines plus a bold outer line. Used for things, animals and furniture.
+export const inked = (fn, c = INK, w = 3.4, pen = 2.2) => U(withPen(pen, fn), c, w);
+export const R = (x, y, w, h, f, r = 0, a = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}"${ln(f, w > 9 && h > 9, a)} ${a}/>`;
+export const C = (x, y, r, f, a = '') => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"${ln(f, r > 7, a)} ${a}/>`;
+export const E = (x, y, a, b, f, z = '') => `<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="${f}"${ln(f, a > 7 && b > 4, z)} ${z}/>`;
+export const P = (d, f, a = '') => `<path d="${d}" fill="${f}"${ln(f, 1, a)} ${a}/>`;
+export const L = (d, c, w = 5, a = '') => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}"${/linecap/.test(a) ? '' : ' stroke-linecap="round"'} stroke-linejoin="round" ${a}/>`;
+export const W = (x, y, s, t, f = '#fff', a = '') => `<text x="${x}" y="${y}" font-size="${s}" font-weight="800" fill="${f}" text-anchor="middle" font-family="Grandstander,sans-serif" ${a}>${String(t).replace('&', '&amp;')}</text>`;
 export const G = (t, ...s) => `<g transform="${t}">${s.join('')}</g>`;
 export const at = (x, y, ...s) => `<g transform="translate(${x} ${y})">${s.join('')}</g>`;
 export const N = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join('');

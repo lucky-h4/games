@@ -1,20 +1,7 @@
 body{background:#8fd6f7}
-#v{position:absolute;inset:0;overflow:hidden;touch-action:none}
-#s{position:absolute;left:0;top:0;display:block;transform-origin:0 0;will-change:transform;touch-action:none}
-#s [data-id]{cursor:grab}#s [data-prop]{cursor:pointer}#dark,#glow,#fx{pointer-events:none}
-#s text,#map text{user-select:none;-webkit-user-select:none;pointer-events:none}
-.drag{filter:drop-shadow(0 12px 5px #0003)}.zz{animation:zz 2.4s ease-in-out infinite}
-@keyframes zz{0%,100%{transform:translateY(0);opacity:.4}50%{transform:translateY(-12px);opacity:1}}
-.a-swing{animation:sw 2.2s ease-in-out infinite}@keyframes sw{0%,100%{transform:rotate(-16deg)}50%{transform:rotate(16deg)}}
-.a-seesaw{animation:ss 2.4s ease-in-out infinite}@keyframes ss{0%,100%{transform:rotate(-9deg)}50%{transform:rotate(9deg)}}
-.a-sway{animation:sy 4s ease-in-out infinite}@keyframes sy{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
-.a-rock{animation:rk 1.6s ease-in-out infinite}@keyframes rk{0%,100%{transform:rotate(-9deg)}50%{transform:rotate(9deg)}}
-.a-boing{animation:bo .9s cubic-bezier(.3,0,.7,1) infinite}@keyframes bo{0%,100%{transform:translateY(0) scale(1.04,.95);animation-timing-function:cubic-bezier(.2,.6,.4,1)}50%{transform:translateY(-130px) scale(.98,1.03);animation-timing-function:cubic-bezier(.6,0,.8,.4)}}
-.spin{animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
-.rain{animation:rain .5s linear infinite}@keyframes rain{from{transform:translateY(-14px)}to{transform:translateY(22px)}}
-.flick{animation:fl .35s ease-in-out infinite alternate}@keyframes fl{to{transform:scale(1.05,.93)}}
-.fishy{animation:fi 5s ease-in-out infinite}@keyframes fi{0%,100%{transform:translateX(-14px)}50%{transform:translateX(16px)}}
-.disco{animation:di 1.6s ease-in-out infinite alternate}@keyframes di{from{transform:skewX(-9deg)}to{transform:skewX(9deg)}}
+#v{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#cover{position:fixed;inset:0;z-index:70;display:grid;place-content:center;justify-items:center;gap:10px;background:#8fd6f7;color:var(--ink);transition:opacity .4s,transform .4s}#cover.n{background:#1d2654;color:#fff}#cover.off{opacity:0;transform:scale(1.08);pointer-events:none}
+#cover svg{width:150px;height:216px;animation:hop .6s ease-in-out infinite alternate}#cover b{font-size:34px;font-weight:800}@keyframes hop{from{transform:translateY(8px) rotate(-3deg)}to{transform:translateY(-16px) rotate(3deg)}}
 .flash{position:fixed;inset:0;background:#fff;z-index:80;pointer-events:none;animation:flash .35s forwards}@keyframes flash{to{opacity:0}}
 #bag{position:absolute;z-index:40;left:calc(12px + var(--sal));bottom:calc(14px + var(--sab));height:64px;min-width:150px;padding:0 24px;border-radius:22px;background:var(--sun);box-shadow:0 5px 0 var(--sun-d);font-size:20px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px}
 #bag svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
@@ -34,4 +21,5 @@ body{background:#8fd6f7}
 .sw{display:flex;gap:7px;flex-wrap:wrap;padding:2px}.sw button{width:40px;height:40px;border-radius:50%;box-shadow:inset 0 0 0 2px #0002}.sizes{display:flex;gap:8px;flex-wrap:wrap}
 @media (max-width:480px){.card.wide{padding:20px 14px 22px}.maker{grid-template-columns:104px 1fr;gap:10px}.maker>svg{width:104px;height:170px}.opts button{width:54px;height:54px}.opts{max-height:240px}.sw button{width:36px;height:36px}.mt{gap:4px}.mt button{padding:4px 7px;font-size:14px}}
 @media (max-height:480px){.things button{height:84px;width:80px}.things button.p{height:92px;width:74px}.things div{flex-direction:row}.things .ed{height:92px;width:62px;font-size:14px}.tabs button{min-height:44px}.maker>svg{height:190px}.opts{max-height:118px}.card.wide .row{margin-top:8px}#map{padding-top:calc(10px + var(--sat))}#map h2{left:calc(14px + var(--sal));right:auto;font-size:24px}}
-@media (prefers-reduced-motion:reduce){.zz,.spin,.rain,.flick,.fishy,.disco,.bob,.a-swing,.a-seesaw,.a-sway,.a-rock,.a-boing{animation:none!important}}
+@media (prefers-reduced-motion:reduce){#cover svg,.bob{animation:none!important}}
+#map text{user-select:none;-webkit-user-select:none;pointer-events:none}
