@@ -34,3 +34,7 @@ body{background:#7cc6f2}
 #load{position:fixed;inset:0;z-index:200;display:grid;place-content:center;justify-items:center;gap:6px;background:linear-gradient(#0d1f3f,#4f7fae);color:#fff;font-size:20px;transition:opacity .6s}#load b{font-size:46px;font-weight:800}#load.off{opacity:0;pointer-events:none}
 #hud{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}#thr.ab .slot i{background:#ff6a1f}.tiltrow+.planes{margin-top:12px}
 @media (max-width:480px) and (orientation:portrait){.sim #ball{top:calc(176px + var(--sat))}}
+/* Sim only: a taller throttle with a stop at MIL power, and secret aircraft in the hangar */
+.sim #thr{height:min(250px,50vh)}#thr .mil{display:none}#thr.wet .mil{display:block;position:absolute;left:3px;right:3px;height:0;border-top:3px solid #ffd23f;pointer-events:none}#thr .mil b{position:absolute;right:2px;top:1px;font-size:10px;line-height:1;color:#ffd23f}#thr.wet .slot{background:linear-gradient(#5b2413 30%,#0d1326 30%)}
+.sim #thr .knob{display:grid;place-items:center;color:#fff;font-size:15px;font-weight:800;pointer-events:none}.sim #thr.ab .knob{background:#ff7a1f;box-shadow:0 5px 0 #b34c0c}
+.planes .myst{min-width:48px;padding:8px 0;border:3px dashed #a59d86;background:none;color:#6d6654;font-weight:800}.mystn{flex-basis:100%;font-size:14px;margin-top:-2px}
