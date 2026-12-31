@@ -23,3 +23,8 @@ body{background:#8fd6f7}
 @media (max-height:480px){.things button{height:84px;width:80px}.things button.p{height:92px;width:74px}.things div{flex-direction:row}.things .ed{height:92px;width:62px;font-size:14px}.tabs button{min-height:44px}.maker>svg{height:190px}.opts{max-height:118px}.card.wide .row{margin-top:8px}#map{padding-top:calc(10px + var(--sat))}#map h2{left:calc(14px + var(--sal));right:auto;font-size:24px}}
 @media (prefers-reduced-motion:reduce){#cover svg,.bob{animation:none!important}}
 #map text{user-select:none;-webkit-user-select:none;pointer-events:none}
+#floors{position:absolute;z-index:42;right:calc(8px + var(--sar));top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:6px;padding:6px;border-radius:20px;background:#26304a40}#floors button{width:48px;height:48px;border-radius:15px;background:var(--paper);font-size:22px;font-weight:800;touch-action:none;box-shadow:0 3px 0 #26304a40}#floors button[aria-pressed=true]{background:var(--ink);color:#fff;box-shadow:none}#floors button.hot{background:var(--sun)}
+@media (max-height:480px){#floors{gap:4px;padding:4px;top:54%}#floors button{width:44px;height:42px;font-size:19px;border-radius:12px}}
+@media (max-width:600px) and (orientation:portrait){#floors{top:auto;bottom:calc(16px + var(--sab));transform:none;flex-direction:row-reverse;gap:5px;padding:5px}#floors button{width:44px;height:48px}#bag{min-width:132px;padding:0 14px;font-size:18px}}@media (max-width:360px){#floors button{width:36px}#bag{min-width:112px;font-size:16px;padding:0 10px}}
+@media (max-width:360px){.bar{gap:5px}.bar .ib{width:44px;height:44px}}
+@media (max-width:360px){#map h2{text-align:left;left:14px;font-size:27px}}
