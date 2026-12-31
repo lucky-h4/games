@@ -17,6 +17,10 @@
 <script type="importmap">{"imports":{"three":"../shared/three.module.min.js"}}</script>
 </head>
 <body class="game">
-<script type="module" src="game.js"></script>
+<script type="module">
+// Toybox (the original) or Sim: whichever was chosen last on the menu
+let look = 'toy'; try { look = JSON.parse(localStorage.getItem('games.sky.look')) || 'toy'; } catch {}
+import(look === 'sim' ? './sim.js' : './game.js');
+</script>
 </body>
 </html>
